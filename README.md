@@ -83,13 +83,44 @@ It applies three Gradle plugins:
 | `org.jetbrains.changelog`          | Simplifies patching the [CHANGELOG.md][file:CHANGELOG.md] file                   |
 | `org.jetbrains.intellij.platform`  | The [IntelliJ Platform Gradle Plugin][docs:intellij-platform-gradle-plugin-docs] |
 
-The `intellijPlatform` dependencies block selects the IDE to compile against:
+The `intellijPlatform` dependencies block selects the IDE to compile against. The target is configured through two Gradle properties in [gradle.properties][file:gradle.properties]:
 
-```kotlin
-intellijIdea("2026.2.5.1")
+```properties
+platformType = IC
+platformVersion = 2026.2.5.1
 ```
 
-See [Target Versions][docs:target-version] for more information.
+| `platformType`  | Target IDE                     | Dependency helper                            |
+|-----------------|--------------------------------|----------------------------------------------|
+| `IC` / `IJ` / `IU` | IntelliJ IDEA (Community/Ultimate, unified since 2025.3) | `intellijIdea(...)`       |
+| `AI`            | Android Studio                 | `androidStudio(...)`                         |
+| `CL`            | CLion                          | `clion(...)`                                 |
+| `DB` / `DG`     | DataGrip                       | `datagrip(...)`                              |
+| `DS`            | DataSpell                      | `dataspell(...)`                             |
+| `FB` / `FLIJ`   | Fleet Backend                  | `fleetBackend(...)`                          |
+| `GW`            | Gateway                        | `gateway(...)`                               |
+| `GO`            | GoLand                         | `goland(...)`                                |
+| `MPS`           | MPS                            | `mps(...)`                                   |
+| `PS`            | PhpStorm                       | `phpstorm(...)`                              |
+| `PC` / `PY`     | PyCharm (Community/Professional, unified since 2025.3) | `pycharm(...)` |
+| `RD`            | Rider                          | `rider(...)`                                 |
+| `RM`            | RubyMine                       | `rubymine(...)`                              |
+| `RR`            | RustRover                      | `rustRover(...)`                             |
+| `WS`            | WebStorm                       | `webstorm(...)`                              |
+| `JC` / `JBC`    | JetBrains Client               | `create(IntelliJPlatformType.JetBrainsClient, ...)` |
+
+Override the target on the command line, for example:
+
+```shell
+./gradlew runIde -PplatformType=RD -PplatformVersion=2026.3.0.2
+```
+
+> [!NOTE]
+> Since 2025.3, IntelliJ IDEA Community/Ultimate and PyCharm Community/Professional share a single distribution, so `IC`/`IJ`/`IU` and `PC`/`PY` use the unified `intellijIdea(...)` and `pycharm(...)` dependencies.
+>
+> Some products (Android Studio, DataSpell, MPS, Fleet Backend, JetBrains Client) have independent version trains or download mechanisms. When switching to them, set `platformVersion` to a version that actually exists for that product. The configured defaults are for IntelliJ IDEA only.
+
+See [Target Versions][docs:target-version] and [Dependencies Extension][docs:dependencies-extension] for more information.
 
 The `intellijPlatform` dependencies block also contains a dependency on the platform testing framework:
 
@@ -120,11 +151,16 @@ There is no IntelliJ Platform-related reason they should as they serve different
 
 Within the default project structure, there is a `.run` directory provided containing predefined *Run/Debug configurations* that expose corresponding Gradle tasks:
 
-| Configuration name  | Description                                                                                                                                                                         |
-|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Run IDE with Plugin | Runs [`:runIde`][docs:intellij-platform-gradle-plugin-runIde] IntelliJ Platform Gradle Plugin task. Use the *Debug* icon for plugin debugging.                                        |
-| Run Tests           | Runs [`:check`][gradle:lifecycle-tasks] Gradle task.                                                                                                                                |
-| Run Verifications   | Runs [`:verifyPlugin`][docs:intellij-platform-gradle-plugin-verifyPlugin] IntelliJ Platform Gradle Plugin task to check the plugin compatibility against the specified IntelliJ IDEs. |
+| Configuration name                  | Description                                                                                                                                                                         |
+|-------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Run IDE with Plugin                 | Runs [`:runIde`][docs:intellij-platform-gradle-plugin-runIde] with the default target IDE from `gradle.properties`. Use the *Debug* icon for plugin debugging.                         |
+| Run IDE with Plugin (Rider)         | Runs `:runIde` with `-PplatformType=RD` in Rider.                                                                                                                                    |
+| Run IDE with Plugin (PyCharm)       | Runs `:runIde` with `-PplatformType=PY` in PyCharm.                                                                                                                                  |
+| Run IDE with Plugin (GoLand)        | Runs `:runIde` with `-PplatformType=GO` in GoLand.                                                                                                                                  |
+| Run Tests                           | Runs [`:check`][gradle:lifecycle-tasks] Gradle task.                                                                                                                                |
+| Run Verifications                   | Runs [`:verifyPlugin`][docs:intellij-platform-gradle-plugin-verifyPlugin] IntelliJ Platform Gradle Plugin task to check the plugin compatibility against the specified IntelliJ IDEs. |
+
+The predefined configurations cover the four most common targets. To run the plugin in any other supported IDE, add a Gradle run configuration with task `runIde` and script parameters `-PplatformType=<CODE> -PplatformVersion=<VERSION>`, or use the command line directly. See the `platformType` table above for all available codes.
 
 > [!NOTE]
 > You can find the logs from the running task in the `idea.log` tab.
@@ -215,6 +251,7 @@ They are also automatically posted in the PR comment.
 [docs:intellij-platform-gradle-plugin-runIde]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html?from=IJPluginReadmeFile#runIde
 [docs:intellij-platform-gradle-plugin-verifyPlugin]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html?from=IJPluginReadmeFile#verifyPlugin
 [docs:logo]: https://plugins.jetbrains.com/docs/intellij/plugin-icon-file.html?from=IJPluginReadmeFile
+[docs:dependencies-extension]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html?from=IJPluginReadmeFile
 [docs:target-version]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html?from=IJPluginReadmeFile#target-versions
 [docs:testing]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html?from=IJPluginReadmeFile#testing
 

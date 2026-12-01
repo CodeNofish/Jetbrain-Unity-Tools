@@ -1,0 +1,25 @@
+package cool.nofish.settings
+
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.PersistentStateComponent
+import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.State
+import com.intellij.openapi.components.Storage
+
+@Service(Service.Level.APP)
+@State(name = "UnityToolsSettings", storages = [Storage("unity-tools.xml")])
+class UnityToolsSettingsState : PersistentStateComponent<UnityToolsSettingsState> {
+    var removeMetaActionEnabled: Boolean = true
+
+    override fun getState(): UnityToolsSettingsState = this
+
+    override fun loadState(state: UnityToolsSettingsState) {
+        removeMetaActionEnabled = state.removeMetaActionEnabled
+    }
+
+    companion object {
+        @JvmStatic
+        fun getInstance(): UnityToolsSettingsState =
+            ApplicationManager.getApplication().getService(UnityToolsSettingsState::class.java)
+    }
+}

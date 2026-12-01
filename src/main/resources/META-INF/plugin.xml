@@ -29,8 +29,20 @@
         <!-- If the plugin is published on JetBrains Marketplace, errors reported by users are available on the plugin page.
              See https://plugins.jetbrains.com/docs/marketplace/error-handler.html#developers-side for details. -->
         <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
-        <toolWindow id="MyToolWindow" factoryClass="cool.nofish.MyToolWindowFactory"
-                    icon="AllIcons.Toolwindows.ToolWindowPalette"/>
+        <applicationConfigurable parentId="tools" instance="cool.nofish.settings.UnityToolsSettingsConfigurable"/>
+        <notificationGroup id="Unity Tools" displayType="BALLOON"/>
     </extensions>
-    
+
+    <actions>
+        <group id="UnityTools" text="UnityTools" popup="true">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </group>
+        <action id="UnityTools.RemoveMetaFile"
+                class="cool.nofish.actions.RemoveMetaFileAction"
+                text="action.UnityTools.RemoveMetaFile.text"
+                description="action.UnityTools.RemoveMetaFile.description">
+            <add-to-group group-id="UnityTools" anchor="first"/>
+        </action>
+    </actions>
+
 </idea-plugin>
