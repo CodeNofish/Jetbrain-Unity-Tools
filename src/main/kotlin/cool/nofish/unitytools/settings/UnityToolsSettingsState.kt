@@ -1,4 +1,4 @@
-package cool.nofish.settings
+package cool.nofish.unitytools.settings
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.PersistentStateComponent

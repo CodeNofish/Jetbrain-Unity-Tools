@@ -44,3 +44,23 @@ dependencies {
         // bundledPlugin("com.intellij.java")
     }
 }
+
+intellijPlatform {
+    pluginVerification {
+        ides {
+            current()
+            create(IntelliJPlatformType.IntellijIdeaUltimate, platformVersion)
+            create(IntelliJPlatformType.PyCharm, "2026.3.0.2")
+            create(IntelliJPlatformType.GoLand, "2026.3.0.1")
+            create(IntelliJPlatformType.Rider, platformVersion) {
+                useInstaller = false
+            }
+            create(IntelliJPlatformType.WebStorm, "2026.2.5.1")
+            create(IntelliJPlatformType.CLion, "2026.2.5.1")
+            create(IntelliJPlatformType.PhpStorm, "2026.2.5.1")
+            create(IntelliJPlatformType.RubyMine, "2026.2.5.1")
+            create(IntelliJPlatformType.RustRover, "2026.3.1.1")
+            create(IntelliJPlatformType.DataGrip, "2026.3.0.1")
+        }
+    }
+}

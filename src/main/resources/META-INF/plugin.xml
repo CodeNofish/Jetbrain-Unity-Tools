@@ -8,20 +8,24 @@
     <name>Unity-tools</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
+    <vendor url="https://github.com/CodeNofish">CodeNofish</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        Enter short description for your plugin here.<br>
-        <em>most HTML tags may be used</em>
+        Unity Tools adds Unity-specific utilities to JetBrains IDEs.<br>
+        <ul>
+          <li>Remove Meta File: delete a file's <code>.meta</code> file, or recursively delete all <code>.meta</code> files under a folder from the Project View context menu.</li>
+          <li>Confirmation dialog before deletion, with the affected files listed.</li>
+          <li>Enable or disable the action in <b>Settings / Preferences &gt; Tools &gt; Unity Tools</b>.</li>
+        </ul>
         ]]></description>
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
 
-    <resource-bundle>messages.MyMessageBundle</resource-bundle>
+    <resource-bundle>messages.UnityToolsMessageBundle</resource-bundle>
 
     <!-- Extensions defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
@@ -29,7 +33,7 @@
         <!-- If the plugin is published on JetBrains Marketplace, errors reported by users are available on the plugin page.
              See https://plugins.jetbrains.com/docs/marketplace/error-handler.html#developers-side for details. -->
         <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
-        <applicationConfigurable parentId="tools" instance="cool.nofish.settings.UnityToolsSettingsConfigurable"/>
+        <applicationConfigurable parentId="tools" instance="cool.nofish.unitytools.settings.UnityToolsSettingsConfigurable"/>
         <notificationGroup id="Unity Tools" displayType="BALLOON"/>
     </extensions>
 
@@ -38,7 +42,7 @@
             <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
         </group>
         <action id="UnityTools.RemoveMetaFile"
-                class="cool.nofish.actions.RemoveMetaFileAction"
+                class="cool.nofish.unitytools.actions.RemoveMetaFileAction"
                 text="action.UnityTools.RemoveMetaFile.text"
                 description="action.UnityTools.RemoveMetaFile.description">
             <add-to-group group-id="UnityTools" anchor="first"/>
