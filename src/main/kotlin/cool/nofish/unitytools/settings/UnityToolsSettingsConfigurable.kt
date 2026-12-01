@@ -1,25 +1,25 @@
-package cool.nofish.settings
+package cool.nofish.unitytools.settings
 
 import com.intellij.openapi.options.Configurable
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBPanel
 import com.intellij.util.ui.JBUI
-import cool.nofish.MyMessageBundle
+import cool.nofish.unitytools.UnityToolsMessageBundle
 import java.awt.BorderLayout
 import javax.swing.JComponent
 
 class UnityToolsSettingsConfigurable : Configurable {
     private var checkBox: JBCheckBox? = null
 
-    override fun getDisplayName(): String = MyMessageBundle.message("settings.UnityTools.displayName")
+    override fun getDisplayName(): String = UnityToolsMessageBundle.message("settings.UnityTools.displayName")
 
     override fun getHelpTopic(): String? = null
 
     override fun createComponent(): JComponent {
         val state = UnityToolsSettingsState.getInstance()
         checkBox = JBCheckBox(
-            MyMessageBundle.message("settings.UnityTools.enableRemoveMeta"),
+            UnityToolsMessageBundle.message("settings.UnityTools.enableRemoveMeta"),
             state.removeMetaActionEnabled
         )
 
@@ -27,7 +27,7 @@ class UnityToolsSettingsConfigurable : Configurable {
             border = JBUI.Borders.empty(12)
             add(checkBox, BorderLayout.NORTH)
             add(
-                JBLabel(MyMessageBundle.message("settings.UnityTools.enableRemoveMeta.comment")),
+                JBLabel(UnityToolsMessageBundle.message("settings.UnityTools.enableRemoveMeta.comment")),
                 BorderLayout.CENTER
             )
         }

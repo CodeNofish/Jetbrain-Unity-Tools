@@ -1,4 +1,4 @@
-package cool.nofish.actions
+package cool.nofish.unitytools.actions
 
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
@@ -9,8 +9,8 @@ import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
-import cool.nofish.MyMessageBundle
-import cool.nofish.settings.UnityToolsSettingsState
+import cool.nofish.unitytools.UnityToolsMessageBundle
+import cool.nofish.unitytools.settings.UnityToolsSettingsState
 
 class RemoveMetaFileAction : AnAction() {
     override fun update(e: AnActionEvent) {
@@ -26,8 +26,8 @@ class RemoveMetaFileAction : AnAction() {
         if (metaFiles.isEmpty()) {
             Messages.showInfoMessage(
                 e.project,
-                MyMessageBundle.message("action.UnityTools.RemoveMetaFile.noMeta.message"),
-                MyMessageBundle.message("action.UnityTools.RemoveMetaFile.noMeta.title")
+                UnityToolsMessageBundle.message("action.UnityTools.RemoveMetaFile.noMeta.message"),
+                UnityToolsMessageBundle.message("action.UnityTools.RemoveMetaFile.noMeta.title")
             )
             return
         }
@@ -36,12 +36,12 @@ class RemoveMetaFileAction : AnAction() {
         val detailedPreview = if (metaFiles.size > 20) "$preview\n..." else preview
         val confirmed = Messages.showYesNoDialog(
             e.project,
-            MyMessageBundle.message(
+            UnityToolsMessageBundle.message(
                 "action.UnityTools.RemoveMetaFile.confirm.message",
                 metaFiles.size,
                 detailedPreview
             ),
-            MyMessageBundle.message("action.UnityTools.RemoveMetaFile.confirm.title"),
+            UnityToolsMessageBundle.message("action.UnityTools.RemoveMetaFile.confirm.title"),
             Messages.getQuestionIcon()
         ) == Messages.YES
         if (!confirmed) return
@@ -59,8 +59,8 @@ class RemoveMetaFileAction : AnAction() {
         NotificationGroupManager.getInstance()
             .getNotificationGroup("Unity Tools")
             .createNotification(
-                MyMessageBundle.message("action.UnityTools.RemoveMetaFile.done.title"),
-                MyMessageBundle.message("action.UnityTools.RemoveMetaFile.done.message", deleted),
+                UnityToolsMessageBundle.message("action.UnityTools.RemoveMetaFile.done.title"),
+                UnityToolsMessageBundle.message("action.UnityTools.RemoveMetaFile.done.message", deleted),
                 NotificationType.INFORMATION
             )
             .notify(e.project)
