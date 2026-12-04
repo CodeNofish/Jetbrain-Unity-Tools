@@ -19,6 +19,7 @@
           <li>Confirmation dialog before deletion, with the affected files listed.</li>
           <li>Open with Typora: open the selected file or folder in Typora, with a configurable executable path or Windows auto-detection.</li>
           <li>Count Lines (cloc): count code, comment and blank lines of the selected files or folders, with a visual per-language breakdown and a per-file table.</li>
+          <li>UnityDataTools: analyze, dump and inspect Unity build files from the context menu, with automatic tool download and a configurable install directory.</li>
           <li>Enable or disable the actions in <b>Settings / Preferences &gt; Tools &gt; Unity Tools</b>.</li>
         </ul>
         ]]></description>
@@ -60,6 +61,45 @@
                 text="action.UnityTools.Cloc.text"
                 description="action.UnityTools.Cloc.description">
             <add-to-group group-id="UnityTools" anchor="last"/>
+        </action>
+        <group id="UnityTools.UnityDataTools" text="UnityDataTools" popup="true">
+            <add-to-group group-id="UnityTools" anchor="last"/>
+        </group>
+        <action id="UnityTools.UnityDataTools.Analyze"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolAnalyzeAction"
+                text="action.UnityTools.UnityDataTools.Analyze.text"
+                description="action.UnityTools.UnityDataTools.Analyze.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="first"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.Dump"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolDumpAction"
+                text="action.UnityTools.UnityDataTools.Dump.text"
+                description="action.UnityTools.UnityDataTools.Dump.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.ArchiveInfo"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolArchiveInfoAction"
+                text="action.UnityTools.UnityDataTools.ArchiveInfo.text"
+                description="action.UnityTools.UnityDataTools.ArchiveInfo.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.ArchiveList"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolArchiveListAction"
+                text="action.UnityTools.UnityDataTools.ArchiveList.text"
+                description="action.UnityTools.UnityDataTools.ArchiveList.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.SerializedFile"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolSerializedFileAction"
+                text="action.UnityTools.UnityDataTools.SerializedFile.text"
+                description="action.UnityTools.UnityDataTools.SerializedFile.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.FindRefs"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolFindRefsAction"
+                text="action.UnityTools.UnityDataTools.FindRefs.text"
+                description="action.UnityTools.UnityDataTools.FindRefs.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
         </action>
     </actions>
 
