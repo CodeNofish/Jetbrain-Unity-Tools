@@ -30,6 +30,13 @@ git push -u origin main
 
 This repository implements an IntelliJ Platform plugin.
 
+The **Editor Tools** context menu in the Project View provides:
+
+- **Remove Meta File** — delete Unity `.meta` files.
+- **Count Lines (cloc)** — visual code/comment/blank statistics with language icons.
+- **Open with Typora** — open markdown files or folders in Typora.
+- **UnityDataTools** — analyze, dump and inspect Unity build files with [UnityDataTool](https://github.com/Unity-Technologies/UnityDataTools). On first use the latest release is downloaded automatically (SHA-256 verified). The install directory and automatic download can be configured in **Settings / Preferences > Tools > Unity Tools**.
+
 ## Demo Functionality
 
 The sample plugin adds a `My Tool Window` tool window with a simple functionality of shuffling a random number.
