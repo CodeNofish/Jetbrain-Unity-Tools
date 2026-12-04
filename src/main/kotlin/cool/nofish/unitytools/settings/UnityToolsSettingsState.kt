@@ -10,11 +10,15 @@ import com.intellij.openapi.components.Storage
 @State(name = "UnityToolsSettings", storages = [Storage("unity-tools.xml")])
 class UnityToolsSettingsState : PersistentStateComponent<UnityToolsSettingsState> {
     var removeMetaActionEnabled: Boolean = true
+    var clocActionEnabled: Boolean = true
+    var typoraPath: String = ""
 
     override fun getState(): UnityToolsSettingsState = this
 
     override fun loadState(state: UnityToolsSettingsState) {
         removeMetaActionEnabled = state.removeMetaActionEnabled
+        clocActionEnabled = state.clocActionEnabled
+        typoraPath = state.typoraPath
     }
 
     companion object {

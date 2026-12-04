@@ -185,6 +185,19 @@ The project includes [GitHub Actions][https://docs.github.com/en/actions] workfl
 | [Build](.github/workflows/build.yml) | Push / PR | Builds, tests, and verifies the plugin; creates a draft release |
 | [Release](.github/workflows/release.yml) | GitHub Release | Publishes the plugin to JetBrains Marketplace |
 
+#### Marketplace publishing secrets
+
+Add these secrets in **Settings &gt; Secrets and variables &gt; Actions** before publishing:
+
+| Secret | Purpose |
+|---|---|
+| `PUBLISH_TOKEN` | JetBrains Marketplace permanent token |
+| `CERTIFICATE_CHAIN` | Plugin signing certificate chain |
+| `PRIVATE_KEY` | Signing private key |
+| `PRIVATE_KEY_PASSWORD` | Signing key password |
+
+The Build workflow creates a draft GitHub release once CI passes. Publishing that release triggers the Release workflow, which patches the changelog, signs the plugin ZIP, and uploads it to the Marketplace. The published version comes from `gradle.properties` and must not end with `-SNAPSHOT`.
+
 ### GitHub issue templates
 
 The project includes GitHub issue templates:
