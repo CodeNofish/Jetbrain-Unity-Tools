@@ -5,7 +5,7 @@
 
     <!-- Public plugin name should be written in Title Case.
      Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
-    <name>Unity-tools</name>
+    <name>Unity Tools</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
     <vendor url="https://github.com/CodeNofish">CodeNofish</vendor>
@@ -17,7 +17,10 @@
         <ul>
           <li>Remove Meta File: delete a file's <code>.meta</code> file, or recursively delete all <code>.meta</code> files under a folder from the Project View context menu.</li>
           <li>Confirmation dialog before deletion, with the affected files listed.</li>
-          <li>Enable or disable the action in <b>Settings / Preferences &gt; Tools &gt; Unity Tools</b>.</li>
+          <li>Open with Typora: open the selected file or folder in Typora, with a configurable executable path or Windows auto-detection.</li>
+          <li>Count Lines (cloc): count code, comment and blank lines of the selected files or folders, with a visual per-language breakdown and a per-file table.</li>
+          <li>UnityDataTools: analyze, dump and inspect Unity build files from the context menu, with automatic tool download and a configurable install directory.</li>
+          <li>Enable or disable the actions in <b>Settings / Preferences &gt; Tools &gt; Unity Tools</b>.</li>
         </ul>
         ]]></description>
 
@@ -38,14 +41,65 @@
     </extensions>
 
     <actions>
-        <group id="UnityTools" text="UnityTools" popup="true">
-            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        <group id="UnityTools" text="Editor Tools" popup="true">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
         </group>
         <action id="UnityTools.RemoveMetaFile"
                 class="cool.nofish.unitytools.actions.RemoveMetaFileAction"
                 text="action.UnityTools.RemoveMetaFile.text"
                 description="action.UnityTools.RemoveMetaFile.description">
             <add-to-group group-id="UnityTools" anchor="first"/>
+        </action>
+        <action id="UnityTools.OpenWithTypora"
+                class="cool.nofish.unitytools.actions.OpenWithTyporaAction"
+                text="action.UnityTools.OpenWithTypora.text"
+                description="action.UnityTools.OpenWithTypora.description">
+            <add-to-group group-id="UnityTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.Cloc"
+                class="cool.nofish.unitytools.actions.ClocAction"
+                text="action.UnityTools.Cloc.text"
+                description="action.UnityTools.Cloc.description">
+            <add-to-group group-id="UnityTools" anchor="last"/>
+        </action>
+        <group id="UnityTools.UnityDataTools" text="UnityDataTools" popup="true">
+            <add-to-group group-id="UnityTools" anchor="last"/>
+        </group>
+        <action id="UnityTools.UnityDataTools.Analyze"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolAnalyzeAction"
+                text="action.UnityTools.UnityDataTools.Analyze.text"
+                description="action.UnityTools.UnityDataTools.Analyze.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="first"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.Dump"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolDumpAction"
+                text="action.UnityTools.UnityDataTools.Dump.text"
+                description="action.UnityTools.UnityDataTools.Dump.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.ArchiveInfo"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolArchiveInfoAction"
+                text="action.UnityTools.UnityDataTools.ArchiveInfo.text"
+                description="action.UnityTools.UnityDataTools.ArchiveInfo.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.ArchiveList"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolArchiveListAction"
+                text="action.UnityTools.UnityDataTools.ArchiveList.text"
+                description="action.UnityTools.UnityDataTools.ArchiveList.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.SerializedFile"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolSerializedFileAction"
+                text="action.UnityTools.UnityDataTools.SerializedFile.text"
+                description="action.UnityTools.UnityDataTools.SerializedFile.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
+        </action>
+        <action id="UnityTools.UnityDataTools.FindRefs"
+                class="cool.nofish.unitytools.unitydatatool.UnityDataToolFindRefsAction"
+                text="action.UnityTools.UnityDataTools.FindRefs.text"
+                description="action.UnityTools.UnityDataTools.FindRefs.description">
+            <add-to-group group-id="UnityTools.UnityDataTools" anchor="last"/>
         </action>
     </actions>
 

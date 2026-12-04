@@ -30,6 +30,13 @@ git push -u origin main
 
 This repository implements an IntelliJ Platform plugin.
 
+The **Editor Tools** context menu in the Project View provides:
+
+- **Remove Meta File** — delete Unity `.meta` files.
+- **Count Lines (cloc)** — visual code/comment/blank statistics with language icons.
+- **Open with Typora** — open markdown files or folders in Typora.
+- **UnityDataTools** — analyze, dump and inspect Unity build files with [UnityDataTool](https://github.com/Unity-Technologies/UnityDataTools). On first use the latest release is downloaded automatically (SHA-256 verified). The install directory and automatic download can be configured in **Settings / Preferences > Tools > Unity Tools**.
+
 ## Demo Functionality
 
 The sample plugin adds a `My Tool Window` tool window with a simple functionality of shuffling a random number.
@@ -184,6 +191,19 @@ The project includes [GitHub Actions][https://docs.github.com/en/actions] workfl
 |---|---|---|
 | [Build](.github/workflows/build.yml) | Push / PR | Builds, tests, and verifies the plugin; creates a draft release |
 | [Release](.github/workflows/release.yml) | GitHub Release | Publishes the plugin to JetBrains Marketplace |
+
+#### Marketplace publishing secrets
+
+Add these secrets in **Settings &gt; Secrets and variables &gt; Actions** before publishing:
+
+| Secret | Purpose |
+|---|---|
+| `PUBLISH_TOKEN` | JetBrains Marketplace permanent token |
+| `CERTIFICATE_CHAIN` | Plugin signing certificate chain |
+| `PRIVATE_KEY` | Signing private key |
+| `PRIVATE_KEY_PASSWORD` | Signing key password |
+
+The Build workflow creates a draft GitHub release once CI passes. Publishing that release triggers the Release workflow, which patches the changelog, signs the plugin ZIP, and uploads it to the Marketplace. The published version comes from `gradle.properties` and must not end with `-SNAPSHOT`.
 
 ### GitHub issue templates
 
