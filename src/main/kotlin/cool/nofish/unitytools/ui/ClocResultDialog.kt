@@ -15,6 +15,7 @@ import com.intellij.util.ui.JBUI
 import cool.nofish.unitytools.UnityToolsMessageBundle
 import cool.nofish.unitytools.cloc.ClocIcons
 import cool.nofish.unitytools.cloc.ClocResult
+import cool.nofish.unitytools.settings.UnityToolsSettingsState
 import cool.nofish.unitytools.ui.charts.AnimatedChartPanel
 import cool.nofish.unitytools.ui.charts.ChartDataset
 import cool.nofish.unitytools.ui.charts.ChartDetailPanel
@@ -51,11 +52,14 @@ private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
 class ClocResultDialog(private val project: Project?, private val result: ClocResult) : DialogWrapper(project) {
     private val copyButton = JButton(msg("cloc.copy"))
     private val dataset = ChartDataset.from(result)
-    private val metricBox = JComboBox(ChartMetric.entries.toTypedArray()).apply { selectedIndex = 0 }
+    private val metricBox = JComboBox(ChartMetric.entries.toTypedArray()).apply {
+        selectedItem = ChartMetric.fromId(UnityToolsSettingsState.getInstance().clocDefaultMetric)
+    }
     private val detailPanel = ChartDetailPanel()
     private val charts = mutableListOf<AnimatedChartPanel>()
 
     init {
+        AnimatedChartPanel.animationsEnabled = UnityToolsSettingsState.getInstance().clocAnimationEnabled
         title = msg("cloc.dialog.title")
         setSize(JBUI.scale(980), JBUI.scale(680))
         init()

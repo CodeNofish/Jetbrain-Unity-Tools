@@ -15,6 +15,9 @@ class UnityToolsSettingsState : PersistentStateComponent<UnityToolsSettingsState
     var unityDataToolsAutoDownload: Boolean = true
     var unityDataToolsDirectory: String = ""
     var languageMode: String = "ENGLISH"
+    var autoDetectOnStartup: Boolean = true
+    var clocDefaultMetric: String = "LINES"
+    var clocAnimationEnabled: Boolean = true
 
     override fun getState(): UnityToolsSettingsState = this
 
@@ -25,6 +28,9 @@ class UnityToolsSettingsState : PersistentStateComponent<UnityToolsSettingsState
         unityDataToolsAutoDownload = state.unityDataToolsAutoDownload
         unityDataToolsDirectory = state.unityDataToolsDirectory
         languageMode = state.languageMode
+        autoDetectOnStartup = state.autoDetectOnStartup
+        clocDefaultMetric = state.clocDefaultMetric
+        clocAnimationEnabled = state.clocAnimationEnabled
     }
 
     companion object {

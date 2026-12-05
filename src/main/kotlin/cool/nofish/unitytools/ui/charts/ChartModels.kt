@@ -10,11 +10,17 @@ enum class ChartMetric(val labelKey: String) {
     COMMENTS("cloc.metric.comments"),
     BLANKS("cloc.metric.blanks");
 
+    val id: String get() = name
+
     fun value(entry: ChartEntry): Int = when (this) {
         LINES -> entry.total
         CODE -> entry.code
         COMMENTS -> entry.comments
         BLANKS -> entry.blanks
+    }
+
+    companion object {
+        fun fromId(id: String?): ChartMetric = entries.find { it.id == id } ?: LINES
     }
 }
 
