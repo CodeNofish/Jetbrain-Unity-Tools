@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Renamed the Project View context menu group to "Unity Tools" / "Unity工具包" and registered it directly at the root level, next to built-in groups such as Tools.
+- English localization no longer falls back to the system locale.
+
 ## [1.0.2] - 2026-12-05
 
 ### Fixed

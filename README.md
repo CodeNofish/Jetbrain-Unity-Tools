@@ -1,6 +1,6 @@
 # Unity Tools
 
-Unity-specific utilities for JetBrains IDEs, available from the **Editor Tools** group in the Project View context menu.
+Unity-specific utilities for JetBrains IDEs, available from the **Unity Tools** group in the Project View context menu (Chinese UI: **Unity工具包**).
 
 [![JetBrains Marketplace](https://img.shields.io/badge/JetBrains%20Marketplace-Unity%20Tools-blue)](https://plugins.jetbrains.com/plugin/36637-unity-tools)
 [![Build](https://github.com/CodeNofish/Jetbrain-Unity-Tools/actions/workflows/build.yml/badge.svg)](https://github.com/CodeNofish/Jetbrain-Unity-Tools/actions/workflows/build.yml)
@@ -64,10 +64,10 @@ Download `unity-tools-<version>.zip` from the [releases page](https://github.com
 
 ## Usage
 
-Right-click a file or folder in the Project View and open **Editor Tools**:
+Right-click a file or folder in the Project View and open **Unity Tools** (Chinese UI: **Unity工具包**). The group is registered directly on the context menu, at the same level as built-in groups such as Tools:
 
 ```text
-Editor Tools
+Unity Tools
 ├── Remove Meta File
 ├── Count Lines (cloc)
 ├── Open with Typora
