@@ -2,7 +2,9 @@
 
 # Unity-tools Changelog
 
-## [Unreleased]
+## Unreleased
+
+## 1.0.3 - 2026-12-05
 
 ### Added
 
@@ -19,13 +21,13 @@
 - Context actions now read virtual files on a background update thread, fixing EDT data-access assertions in the Project View popup.
 - Chart labels and axis ticks are no longer truncated, layouts expand to fit their content, and all charts support wheel zoom with double-click reset.
 
-## [1.0.2] - 2026-12-05
+## 1.0.2 - 2026-12-05
 
 ### Fixed
 
 - Removed deprecated `DynamicBundle` constructor usage to stay compatible with future IDE releases.
 
-## [1.0.1] - 2026-12-05
+## 1.0.1 - 2026-12-05
 
 ### Added
 
