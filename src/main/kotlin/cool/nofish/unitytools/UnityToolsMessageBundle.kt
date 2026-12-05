@@ -20,7 +20,7 @@ enum class UnityToolsLanguage(val id: String, val labelKey: String) {
     }
 }
 
-object UnityToolsMessageBundle : DynamicBundle(BUNDLE_NAME) {
+object UnityToolsMessageBundle {
     private val classLoader: ClassLoader = UnityToolsMessageBundle::class.java.classLoader
     private val bundles = ConcurrentHashMap<Locale, ResourceBundle>()
 
