@@ -41,8 +41,9 @@
     </extensions>
 
     <actions>
+        <!-- Root-level entry in the Project View context menu, alongside built-in groups such as Tools. -->
         <group id="UnityTools" text="group.UnityTools.text" popup="true">
-            <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
         </group>
         <action id="UnityTools.RemoveMetaFile"
                 class="cool.nofish.unitytools.actions.RemoveMetaFileAction"

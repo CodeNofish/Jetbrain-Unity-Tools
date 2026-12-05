@@ -20,6 +20,13 @@ enum class UnityToolsLanguage(val id: String, val labelKey: String) {
     }
 }
 
+internal fun messageLocale(language: UnityToolsLanguage, ideLocale: Locale): Locale = when (language) {
+    UnityToolsLanguage.ENGLISH -> Locale.ROOT
+    UnityToolsLanguage.CHINESE -> Locale.SIMPLIFIED_CHINESE
+    UnityToolsLanguage.FOLLOW_IDE ->
+        if (ideLocale.language.equals("zh", ignoreCase = true)) Locale.SIMPLIFIED_CHINESE else Locale.ROOT
+}
+
 object UnityToolsMessageBundle {
     private val classLoader: ClassLoader = UnityToolsMessageBundle::class.java.classLoader
     private val bundles = ConcurrentHashMap<Locale, ResourceBundle>()
@@ -27,11 +34,7 @@ object UnityToolsMessageBundle {
     fun currentLanguage(): UnityToolsLanguage =
         UnityToolsLanguage.fromId(UnityToolsSettingsState.getInstance().languageMode)
 
-    fun currentLocale(): Locale = when (currentLanguage()) {
-        UnityToolsLanguage.ENGLISH -> Locale.ENGLISH
-        UnityToolsLanguage.CHINESE -> Locale.SIMPLIFIED_CHINESE
-        UnityToolsLanguage.FOLLOW_IDE -> DynamicBundle.getLocale()
-    }
+    fun currentLocale(): Locale = messageLocale(currentLanguage(), DynamicBundle.getLocale())
 
     fun message(key: String, vararg params: Any): String {
         val locale = currentLocale()
