@@ -5,7 +5,9 @@ import com.intellij.util.ui.JBUI
 import cool.nofish.unitytools.UnityToolsMessageBundle
 import cool.nofish.unitytools.cloc.ClocIcons
 import java.awt.AlphaComposite
+import java.awt.Dimension
 import java.awt.Font
+import java.awt.FontMetrics
 import java.awt.Graphics2D
 import java.awt.Rectangle
 import java.awt.geom.Arc2D
@@ -21,32 +23,20 @@ import kotlin.math.sin
 private val NUMBER = NumberFormat.getIntegerInstance()
 private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
 
-private fun fitText(g2: Graphics2D, text: String, maxWidth: Int): String {
-    if (g2.fontMetrics.stringWidth(text) <= maxWidth) return text
-    val ellipsis = "…"
-    var result = text
-    while (result.length > 1 && g2.fontMetrics.stringWidth(result + ellipsis) > maxWidth) {
-        result = result.dropLast(1)
-    }
-    return result + ellipsis
-}
-
 private fun drawText(
     g2: Graphics2D,
     text: String,
     x: Int,
     y: Int,
-    maxWidth: Int,
     align: Int = SwingConstants.LEFT
 ) {
-    val fitted = fitText(g2, text, maxWidth)
-    val width = g2.fontMetrics.stringWidth(fitted)
+    val width = g2.fontMetrics.stringWidth(text)
     val drawX = when (align) {
         SwingConstants.CENTER -> x - width / 2
         SwingConstants.RIGHT -> x - width
         else -> x
     }
-    g2.drawString(fitted, drawX, y)
+    g2.drawString(text, drawX, y)
 }
 
 private fun paintLanguageIcon(
@@ -88,28 +78,40 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
     private val barHeight = JBUI.scale(14)
     private val iconSize = JBUI.scale(18)
 
-    init {
-        preferredSize = JBUI.size(560, dataset.entries.size * rowHeight + JBUI.scale(16))
+    override fun chartPreferredSize(): Dimension {
+        val labelWidth = dataset.entries.maxOfOrNull { chartFontMetrics(12).stringWidth(it.label) } ?: 0
+        val valueWidth = dataset.entries.maxOfOrNull {
+            chartFontMetrics(12, Font.BOLD).stringWidth(valueText(it))
+        } ?: 0
+        val width = iconSize + labelWidth + JBUI.scale(16) + JBUI.scale(220) + valueWidth + JBUI.scale(24)
+        return Dimension(
+            maxOf(JBUI.scale(560), width),
+            dataset.entries.size * rowHeight + JBUI.scale(16)
+        )
     }
 
     override fun paintChart(g2: Graphics2D, reveal: Float, hover: Float, selection: Float) {
-        val labelWidth = JBUI.scale(126)
-        val valueWidth = JBUI.scale(104)
+        g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(12).toFloat())
+        val labelWidth = dataset.entries.maxOfOrNull { g2.fontMetrics.stringWidth(it.label) }
+            ?.coerceAtLeast(JBUI.scale(60)) ?: JBUI.scale(60)
+        g2.font = g2.font.deriveFont(Font.BOLD, JBUI.scale(12).toFloat())
+        val valueWidth = dataset.entries.maxOfOrNull { g2.fontMetrics.stringWidth(valueText(it)) }
+            ?.coerceAtLeast(JBUI.scale(80)) ?: JBUI.scale(80)
         val barX = iconSize + labelWidth + JBUI.scale(16)
-        val barWidth = (width - barX - valueWidth - JBUI.scale(12)).coerceAtLeast(JBUI.scale(24))
+        val barWidth = (chartWidth - barX - valueWidth - JBUI.scale(12)).coerceAtLeast(JBUI.scale(24))
         val max = dataset.max(metric).coerceAtLeast(1)
         val fontY = JBUI.scale(4)
 
         dataset.entries.forEachIndexed { index, entry ->
             val y = index * rowHeight
-            val row = rounded(2f, y + 1f, (width - 4).toFloat(), (rowHeight - 2).toFloat())
+            val row = rounded(2f, y + 1f, (chartWidth - 4).toFloat(), (rowHeight - 2).toFloat())
             if (index == hoveredIndex) fillHighlight(g2, row, hover, ChartPalette.HOVER)
             if (index == selectedIndex) fillHighlight(g2, row, selection, ChartPalette.SELECTED)
 
             paintLanguageIcon(g2, this, entry.label, JBUI.scale(6), y + (rowHeight - iconSize) / 2, iconSize)
             g2.color = JBColor.foreground()
             g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(12).toFloat())
-            drawText(g2, entry.label, iconSize + JBUI.scale(8), y + rowHeight / 2 + fontY, labelWidth)
+            drawText(g2, entry.label, iconSize + JBUI.scale(8), y + rowHeight / 2 + fontY)
 
             val track = rounded(barX.toFloat(), y + (rowHeight - barHeight) / 2f, barWidth.toFloat(), barHeight.toFloat())
             g2.color = ChartPalette.TRACK
@@ -144,10 +146,9 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
             g2.font = g2.font.deriveFont(Font.BOLD, JBUI.scale(12).toFloat())
             drawText(
                 g2,
-                "${NUMBER.format(metricValue)} / ${NUMBER.format(entry.total)}",
-                width - JBUI.scale(6),
+                valueText(entry),
+                chartWidth - JBUI.scale(6),
                 y + rowHeight / 2 + fontY,
-                valueWidth,
                 SwingConstants.RIGHT
             )
         }
@@ -155,8 +156,11 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
 
     override fun hitTest(x: Int, y: Int): Int? {
         val index = y / rowHeight
-        return index.takeIf { it in dataset.entries.indices && x in 0..width }
+        return index.takeIf { it in dataset.entries.indices && x in 0..chartWidth }
     }
+
+    private fun valueText(entry: ChartEntry): String =
+        "${NUMBER.format(entry.value(metric))} / ${NUMBER.format(entry.total)}"
 
     private fun seriesOf(metric: ChartMetric): Int = when (metric) {
         ChartMetric.CODE -> 0
@@ -173,15 +177,27 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
     private val barHeight = JBUI.scale(7)
     private val iconSize = JBUI.scale(18)
 
-    init {
-        preferredSize = JBUI.size(560, dataset.entries.size * rowHeight + JBUI.scale(16))
+    override fun chartPreferredSize(): Dimension {
+        val labelWidth = dataset.entries.maxOfOrNull { chartFontMetrics(12).stringWidth(it.label) } ?: 0
+        val valueWidth = dataset.entries.maxOfOrNull {
+            chartFontMetrics(12, Font.BOLD).stringWidth(NUMBER.format(it.total))
+        } ?: 0
+        val width = iconSize + labelWidth + JBUI.scale(16) + JBUI.scale(200) + valueWidth + JBUI.scale(24)
+        return Dimension(
+            maxOf(JBUI.scale(560), width),
+            dataset.entries.size * rowHeight + JBUI.scale(16)
+        )
     }
 
     override fun paintChart(g2: Graphics2D, reveal: Float, hover: Float, selection: Float) {
-        val labelWidth = JBUI.scale(126)
-        val valueWidth = JBUI.scale(80)
+        g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(12).toFloat())
+        val labelWidth = dataset.entries.maxOfOrNull { g2.fontMetrics.stringWidth(it.label) }
+            ?.coerceAtLeast(JBUI.scale(60)) ?: JBUI.scale(60)
+        g2.font = g2.font.deriveFont(Font.BOLD, JBUI.scale(12).toFloat())
+        val valueWidth = dataset.entries.maxOfOrNull { g2.fontMetrics.stringWidth(NUMBER.format(it.total)) }
+            ?.coerceAtLeast(JBUI.scale(50)) ?: JBUI.scale(50)
         val barX = iconSize + labelWidth + JBUI.scale(16)
-        val barWidth = (width - barX - valueWidth - JBUI.scale(12)).coerceAtLeast(JBUI.scale(24))
+        val barWidth = (chartWidth - barX - valueWidth - JBUI.scale(12)).coerceAtLeast(JBUI.scale(24))
         val maxima = listOf(
             dataset.max(ChartMetric.CODE),
             dataset.max(ChartMetric.COMMENTS),
@@ -190,14 +206,14 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
 
         dataset.entries.forEachIndexed { index, entry ->
             val y = index * rowHeight
-            val row = rounded(2f, y + 1f, (width - 4).toFloat(), (rowHeight - 2).toFloat())
+            val row = rounded(2f, y + 1f, (chartWidth - 4).toFloat(), (rowHeight - 2).toFloat())
             if (index == hoveredIndex) fillHighlight(g2, row, hover, ChartPalette.HOVER)
             if (index == selectedIndex) fillHighlight(g2, row, selection, ChartPalette.SELECTED)
 
             paintLanguageIcon(g2, this, entry.label, JBUI.scale(6), y + (rowHeight - iconSize) / 2, iconSize)
             g2.color = JBColor.foreground()
             g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(12).toFloat())
-            drawText(g2, entry.label, iconSize + JBUI.scale(8), y + rowHeight / 2 + 3, labelWidth)
+            drawText(g2, entry.label, iconSize + JBUI.scale(8), y + rowHeight / 2 + 3)
 
             val counts = listOf(entry.code, entry.comments, entry.blanks)
             counts.forEachIndexed { seriesIndex, count ->
@@ -217,9 +233,8 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
             drawText(
                 g2,
                 NUMBER.format(entry.total),
-                width - JBUI.scale(6),
+                chartWidth - JBUI.scale(6),
                 y + rowHeight / 2 + 3,
-                valueWidth,
                 SwingConstants.RIGHT
             )
         }
@@ -227,7 +242,7 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
 
     override fun hitTest(x: Int, y: Int): Int? {
         val index = y / rowHeight
-        return index.takeIf { it in dataset.entries.indices && x in 0..width }
+        return index.takeIf { it in dataset.entries.indices && x in 0..chartWidth }
     }
 }
 
@@ -236,22 +251,28 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
 
     private val bounds = mutableListOf<Rectangle>()
 
-    init {
-        preferredSize = JBUI.size(620, 340)
+    override fun chartPreferredSize(): Dimension {
+        val metrics = chartFontMetrics(10)
+        val left = axisLeft(metrics)
+        val labelWidth = dataset.entries.maxOfOrNull { metrics.stringWidth(it.label) }
+            ?.plus(JBUI.scale(12)) ?: 0
+        val slot = maxOf(JBUI.scale(48), labelWidth)
+        val width = left + JBUI.scale(16) + slot * dataset.entries.size.coerceAtLeast(1)
+        return Dimension(maxOf(JBUI.scale(620), width), JBUI.scale(340))
     }
 
     override fun paintChart(g2: Graphics2D, reveal: Float, hover: Float, selection: Float) {
-        val left = JBUI.scale(52)
+        g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(10).toFloat())
+        val left = axisLeft(g2.fontMetrics)
         val right = JBUI.scale(16)
         val top = JBUI.scale(18)
         val bottom = JBUI.scale(46)
-        val plotWidth = (width - left - right).coerceAtLeast(JBUI.scale(40))
-        val plotHeight = (height - top - bottom).coerceAtLeast(JBUI.scale(40))
+        val plotWidth = (chartWidth - left - right).coerceAtLeast(JBUI.scale(40))
+        val plotHeight = (chartHeight - top - bottom).coerceAtLeast(JBUI.scale(40))
         val baseY = top + plotHeight
         val axisMax = dataset.max(metric).coerceAtLeast(1)
 
         g2.color = ChartPalette.GRID
-        g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(10).toFloat())
         for (step in 0..4) {
             val y = baseY - plotHeight * step / 4f
             g2.drawLine(left, y.toInt(), left + plotWidth, y.toInt())
@@ -261,7 +282,6 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
                 NUMBER.format(axisMax * step / 4),
                 left - JBUI.scale(6),
                 (y + 4).toInt(),
-                JBUI.scale(44),
                 SwingConstants.RIGHT
             )
             g2.color = ChartPalette.GRID
@@ -320,10 +340,15 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
                 entry.label,
                 centerX.toInt(),
                 baseY + JBUI.scale(18),
-                slot.toInt().coerceAtLeast(10),
                 SwingConstants.CENTER
             )
         }
+    }
+
+    private fun axisLeft(metrics: FontMetrics): Int {
+        val axisMax = dataset.max(metric).coerceAtLeast(1)
+        val widest = (0..4).maxOf { metrics.stringWidth(NUMBER.format(axisMax * it / 4)) }
+        return (widest + JBUI.scale(12)).coerceAtLeast(JBUI.scale(52))
     }
 
     override fun hitTest(x: Int, y: Int): Int? {
@@ -342,16 +367,33 @@ class PieChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES) :
     private var centerY = 0
     private var radius = 0
 
-    init {
-        preferredSize = JBUI.size(620, 340)
+    override fun chartPreferredSize(): Dimension {
+        val entries = dataset.top(metric, 10).entries
+        val labelWidth = entries.maxOfOrNull { chartFontMetrics(11).stringWidth(it.label) } ?: 0
+        val valueWidth = entries.maxOfOrNull {
+            chartFontMetrics(11).stringWidth(NUMBER.format(it.value(metric)))
+        } ?: 0
+        val legendWidth = JBUI.scale(16) + labelWidth + JBUI.scale(8) + valueWidth
+        val width = JBUI.scale(260) + JBUI.scale(8) + legendWidth + JBUI.scale(16)
+        return Dimension(
+            maxOf(JBUI.scale(620), width),
+            maxOf(JBUI.scale(340), entries.size * JBUI.scale(22) + JBUI.scale(40))
+        )
     }
 
     override fun paintChart(g2: Graphics2D, reveal: Float, hover: Float, selection: Float) {
         visibleEntries = dataset.top(metric, 10).entries
         val total = visibleEntries.sumOf { it.value(metric) }.coerceAtLeast(1)
-        centerX = (width * 0.32f).toInt()
-        centerY = height / 2
-        radius = min(width * 0.27f, height * 0.38f).toInt().coerceAtLeast(JBUI.scale(30))
+        g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(11).toFloat())
+        val labelWidth = visibleEntries.maxOfOrNull { g2.fontMetrics.stringWidth(it.label) } ?: 0
+        val valueWidth = visibleEntries.maxOfOrNull {
+            g2.fontMetrics.stringWidth(NUMBER.format(it.value(metric)))
+        } ?: 0
+        val legendWidth = JBUI.scale(16) + labelWidth + JBUI.scale(8) + valueWidth
+        val pieWidth = (chartWidth - legendWidth - JBUI.scale(24)).coerceAtLeast(JBUI.scale(200))
+        centerX = pieWidth / 2
+        centerY = chartHeight / 2
+        radius = min(pieWidth * 0.42f, chartHeight * 0.40f).toInt().coerceAtLeast(JBUI.scale(30))
         val inner = radius * 0.55f
 
         var angle = -90f
@@ -399,7 +441,7 @@ class PieChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES) :
         )
         g2.color = ChartPalette.ACCENT
         g2.font = g2.font.deriveFont(Font.BOLD, JBUI.scale(16).toFloat())
-        drawText(g2, NUMBER.format(total), centerX, centerY, (inner * 1.8f).toInt(), SwingConstants.CENTER)
+        drawText(g2, NUMBER.format(total), centerX, centerY, SwingConstants.CENTER)
         g2.color = JBColor.foreground()
         g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(10).toFloat())
         drawText(
@@ -407,16 +449,13 @@ class PieChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES) :
             msg(metric.labelKey),
             centerX,
             centerY + JBUI.scale(16),
-            (inner * 1.8f).toInt(),
             SwingConstants.CENTER
         )
 
-        drawLegend(g2, hover, selection)
+        drawLegend(g2, hover, selection, pieWidth + JBUI.scale(8), legendWidth)
     }
 
-    private fun drawLegend(g2: Graphics2D, hover: Float, selection: Float) {
-        val legendX = centerX + radius + JBUI.scale(24)
-        val legendWidth = (width - legendX - JBUI.scale(8)).coerceAtLeast(JBUI.scale(80))
+    private fun drawLegend(g2: Graphics2D, hover: Float, selection: Float, legendX: Int, legendWidth: Int) {
         val rowHeight = JBUI.scale(22)
         val top = centerY - visibleEntries.size * rowHeight / 2
         legendBounds = emptyList()
@@ -432,9 +471,9 @@ class PieChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES) :
             g2.fillRect(legendX, y + rowHeight / 3, JBUI.scale(10), JBUI.scale(10))
             g2.color = JBColor.foreground()
             g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(11).toFloat())
-            drawText(g2, entry.label, legendX + JBUI.scale(16), y + rowHeight / 2 + 3, legendWidth - JBUI.scale(64))
+            drawText(g2, entry.label, legendX + JBUI.scale(16), y + rowHeight / 2 + 3)
             g2.color = ChartPalette.ACCENT
-            drawText(g2, NUMBER.format(entry.value(metric)), legendX + legendWidth, y + rowHeight / 2 + 3, JBUI.scale(56), SwingConstants.RIGHT)
+            drawText(g2, NUMBER.format(entry.value(metric)), legendX + legendWidth, y + rowHeight / 2 + 3, SwingConstants.RIGHT)
         }
     }
 
