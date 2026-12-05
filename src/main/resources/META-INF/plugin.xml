@@ -47,12 +47,8 @@
         <applicationConfigurable id="UnityTools.Settings.UnityDataTools" parentId="UnityTools.Settings"
                                  instance="cool.nofish.unitytools.settings.UnityDataToolsSettingsConfigurable"/>
         <notificationGroup id="Unity Tools" displayType="BALLOON"/>
+        <postStartupActivity implementation="cool.nofish.unitytools.settings.UnityToolsStartupActivity"/>
     </extensions>
-
-    <listeners>
-        <listener class="cool.nofish.unitytools.settings.UnityToolsStartupListener"
-                  topic="com.intellij.ide.AppLifecycleListener"/>
-    </listeners>
 
     <actions>
         <!-- Root-level entry in the Project View context menu, alongside built-in groups such as Tools. -->
