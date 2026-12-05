@@ -10,6 +10,7 @@
 - Reusable chart components under `ui/charts`.
 - Feature settings split into child pages under Unity Tools; common settings remain on the parent page.
 - Shared startup path detection for Typora and UnityDataTools, plus cloc default metric and animation settings.
+- Chinese-named PowerShell scripts in `scripts/` for launching the sandbox IDE, running tests, building/verifying the plugin and cleaning the build.
 
 ### Fixed
 
