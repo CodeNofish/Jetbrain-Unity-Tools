@@ -44,6 +44,10 @@ abstract class AnimatedChartPanel(
     private var revealTicks: Int = 0
     private val timer = Timer(16) { advance() }
 
+    companion object {
+        var animationsEnabled: Boolean = true
+    }
+
     init {
         isOpaque = true
         background = JBColor.background()
@@ -135,10 +139,19 @@ abstract class AnimatedChartPanel(
     }
 
     private fun advance() {
-        revealTicks = (revealTicks + 1).coerceAtMost(REVEAL_TICKS)
-        reveal = easeOutCubic(revealTicks / REVEAL_TICKS.toFloat())
         val hoverTarget = if (hoveredIndex >= 0) 1f else 0f
         val selectionTarget = if (selectedIndex >= 0) 1f else 0f
+        if (!animationsEnabled) {
+            revealTicks = REVEAL_TICKS
+            reveal = 1f
+            hoverAmount = hoverTarget
+            selectionAmount = selectionTarget
+            repaint()
+            timer.stop()
+            return
+        }
+        revealTicks = (revealTicks + 1).coerceAtMost(REVEAL_TICKS)
+        reveal = easeOutCubic(revealTicks / REVEAL_TICKS.toFloat())
         hoverAmount = approach(hoverAmount, hoverTarget)
         selectionAmount = approach(selectionAmount, selectionTarget)
         repaint()

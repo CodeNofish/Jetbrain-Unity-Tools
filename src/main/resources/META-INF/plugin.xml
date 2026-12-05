@@ -36,9 +36,23 @@
         <!-- If the plugin is published on JetBrains Marketplace, errors reported by users are available on the plugin page.
              See https://plugins.jetbrains.com/docs/marketplace/error-handler.html#developers-side for details. -->
         <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
-        <applicationConfigurable parentId="tools" instance="cool.nofish.unitytools.settings.UnityToolsSettingsConfigurable"/>
+        <applicationConfigurable id="UnityTools.Settings" parentId="tools"
+                                 instance="cool.nofish.unitytools.settings.UnityToolsSettingsConfigurable"/>
+        <applicationConfigurable id="UnityTools.Settings.Cloc" parentId="UnityTools.Settings"
+                                 instance="cool.nofish.unitytools.settings.ClocSettingsConfigurable"/>
+        <applicationConfigurable id="UnityTools.Settings.RemoveMetaFile" parentId="UnityTools.Settings"
+                                 instance="cool.nofish.unitytools.settings.RemoveMetaFileSettingsConfigurable"/>
+        <applicationConfigurable id="UnityTools.Settings.Typora" parentId="UnityTools.Settings"
+                                 instance="cool.nofish.unitytools.settings.TyporaSettingsConfigurable"/>
+        <applicationConfigurable id="UnityTools.Settings.UnityDataTools" parentId="UnityTools.Settings"
+                                 instance="cool.nofish.unitytools.settings.UnityDataToolsSettingsConfigurable"/>
         <notificationGroup id="Unity Tools" displayType="BALLOON"/>
     </extensions>
+
+    <listeners>
+        <listener class="cool.nofish.unitytools.settings.UnityToolsStartupListener"
+                  topic="com.intellij.ide.AppLifecycleListener"/>
+    </listeners>
 
     <actions>
         <!-- Root-level entry in the Project View context menu, alongside built-in groups such as Tools. -->

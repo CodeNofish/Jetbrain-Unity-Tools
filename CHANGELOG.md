@@ -8,6 +8,8 @@
 
 - Multiple interactive chart views in the cloc result window: stacked bars, grouped bars, columns and a donut pie chart, with metric selection, entrance/hover/selection animations and a synchronized detail panel.
 - Reusable chart components under `ui/charts`.
+- Feature settings split into child pages under Unity Tools; common settings remain on the parent page.
+- Shared startup path detection for Typora and UnityDataTools, plus cloc default metric and animation settings.
 
 ### Fixed
 

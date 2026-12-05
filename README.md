@@ -85,15 +85,23 @@ Unity Tools
 
 Open **Settings / Preferences > Tools > Unity Tools**.
 
+The parent page holds common settings:
+
 | Setting | Description |
 |---------|-------------|
-| Enable "Remove Meta File" action | Show or hide the action in the context menu |
-| Enable "Count Lines (cloc)" action | Show or hide the action in the context menu |
-| Typora executable path | Path to the Typora executable; leave empty for auto-detection |
-| Download UnityDataTool automatically when needed | Download and verify the latest release on first use |
-| Install directory | Custom UnityDataTools location; empty uses the default directory |
-| Download / Update | Download or update UnityDataTools immediately |
+| Detect paths on IDE startup | Fill empty Typora and UnityDataTools paths from the system at startup |
 | Language | English, Simplified Chinese, or Follow IDE language |
+
+Feature-specific settings are listed as child pages under **Unity Tools**:
+
+| Child page | Settings |
+|------------|----------|
+| Count Lines (cloc) | Enable the action, default chart metric, chart animations |
+| Remove Meta File | Enable the action |
+| Open with Typora | Executable path, browse, detect from Windows |
+| UnityDataTools | Automatic download, install directory, download/update, open folder |
+
+Startup detection is implemented as a shared detector abstraction and only fills values that are currently empty.
 
 Default UnityDataTools install directories:
 
