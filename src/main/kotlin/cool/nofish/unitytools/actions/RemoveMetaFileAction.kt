@@ -2,6 +2,7 @@ package cool.nofish.unitytools.actions
 
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -13,8 +14,9 @@ import cool.nofish.unitytools.UnityToolsMessageBundle
 import cool.nofish.unitytools.settings.UnityToolsSettingsState
 
 class RemoveMetaFileAction : AnAction() {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
     override fun update(e: AnActionEvent) {
-        UnityToolsMessageBundle.applyPresentations()
         val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)
         e.presentation.isEnabledAndVisible =
             UnityToolsSettingsState.getInstance().removeMetaActionEnabled && !files.isNullOrEmpty()
