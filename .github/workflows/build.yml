@@ -182,10 +182,10 @@ jobs:
             version: 2026.2.5.1
           - name: RustRover
             type: RR
-            version: 2026.2.5.1
+            version: 2026.2.7
           - name: DataGrip
             type: DB
-            version: 2026.2.5.1
+            version: 2026.2.8
     steps:
 
       # Free GitHub Actions Environment Disk Space
