@@ -17,6 +17,7 @@
 - Renamed the Project View context menu group to "Unity Tools" / "Unity工具包" and registered it directly at the root level, next to built-in groups such as Tools.
 - English localization no longer falls back to the system locale.
 - Context actions now read virtual files on a background update thread, fixing EDT data-access assertions in the Project View popup.
+- Chart labels and axis ticks are no longer truncated, layouts expand to fit their content, and all charts support wheel zoom with double-click reset.
 
 ## [1.0.2] - 2026-12-05
 
