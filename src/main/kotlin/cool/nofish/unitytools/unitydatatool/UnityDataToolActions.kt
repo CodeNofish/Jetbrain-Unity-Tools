@@ -1,6 +1,7 @@
 package cool.nofish.unitytools.unitydatatool
 
 import com.intellij.icons.AllIcons
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
@@ -23,8 +24,9 @@ abstract class UnityDataToolAction : AnAction() {
 
     protected abstract fun buildCommand(project: Project, files: List<VirtualFile>): CommandSpec?
 
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
     override fun update(e: AnActionEvent) {
-        UnityToolsMessageBundle.applyPresentations()
         val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)
         val visible = !requiresSelection || (
             !files.isNullOrEmpty() && (!filesOnly || files.all { !it.isDirectory })
