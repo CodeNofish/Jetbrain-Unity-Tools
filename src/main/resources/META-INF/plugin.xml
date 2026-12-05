@@ -41,7 +41,7 @@
     </extensions>
 
     <actions>
-        <group id="UnityTools" text="Editor Tools" popup="true">
+        <group id="UnityTools" text="group.UnityTools.text" popup="true">
             <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
         </group>
         <action id="UnityTools.RemoveMetaFile"
@@ -62,7 +62,7 @@
                 description="action.UnityTools.Cloc.description">
             <add-to-group group-id="UnityTools" anchor="last"/>
         </action>
-        <group id="UnityTools.UnityDataTools" text="UnityDataTools" popup="true">
+        <group id="UnityTools.UnityDataTools" text="group.UnityDataTools.text" popup="true">
             <add-to-group group-id="UnityTools" anchor="last"/>
         </group>
         <action id="UnityTools.UnityDataTools.Analyze"

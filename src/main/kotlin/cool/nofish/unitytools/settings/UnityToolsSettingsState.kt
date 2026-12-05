@@ -14,6 +14,7 @@ class UnityToolsSettingsState : PersistentStateComponent<UnityToolsSettingsState
     var typoraPath: String = ""
     var unityDataToolsAutoDownload: Boolean = true
     var unityDataToolsDirectory: String = ""
+    var languageMode: String = "ENGLISH"
 
     override fun getState(): UnityToolsSettingsState = this
 
@@ -23,6 +24,7 @@ class UnityToolsSettingsState : PersistentStateComponent<UnityToolsSettingsState
         typoraPath = state.typoraPath
         unityDataToolsAutoDownload = state.unityDataToolsAutoDownload
         unityDataToolsDirectory = state.unityDataToolsDirectory
+        languageMode = state.languageMode
     }
 
     companion object {

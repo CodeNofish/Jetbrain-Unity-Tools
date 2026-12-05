@@ -1,22 +1,68 @@
 package cool.nofish.unitytools
 
 import com.intellij.DynamicBundle
-import org.jetbrains.annotations.Nls
-import org.jetbrains.annotations.PropertyKey
-import java.util.function.Supplier
+import com.intellij.openapi.actionSystem.ActionManager
+import cool.nofish.unitytools.settings.UnityToolsSettingsState
+import java.text.MessageFormat
+import java.util.Locale
+import java.util.ResourceBundle
+import java.util.concurrent.ConcurrentHashMap
 
-private const val BUNDLE = "messages.UnityToolsMessageBundle"
+private const val BUNDLE_NAME = "messages.UnityToolsMessageBundle"
 
-internal object UnityToolsMessageBundle {
-    private val instance = DynamicBundle(UnityToolsMessageBundle::class.java, BUNDLE)
+enum class UnityToolsLanguage(val id: String, val labelKey: String) {
+    ENGLISH("ENGLISH", "settings.UnityTools.language.english"),
+    CHINESE("CHINESE", "settings.UnityTools.language.chinese"),
+    FOLLOW_IDE("FOLLOW_IDE", "settings.UnityTools.language.followIde");
 
-    @JvmStatic
-    fun message(key: @PropertyKey(resourceBundle = BUNDLE) String, vararg params: Any?): @Nls String {
-        return instance.getMessage(key, *params)
+    companion object {
+        fun fromId(id: String?): UnityToolsLanguage = entries.find { it.id == id } ?: ENGLISH
+    }
+}
+
+object UnityToolsMessageBundle : DynamicBundle(BUNDLE_NAME) {
+    private val classLoader: ClassLoader = UnityToolsMessageBundle::class.java.classLoader
+    private val bundles = ConcurrentHashMap<Locale, ResourceBundle>()
+
+    fun currentLanguage(): UnityToolsLanguage =
+        UnityToolsLanguage.fromId(UnityToolsSettingsState.getInstance().languageMode)
+
+    fun currentLocale(): Locale = when (currentLanguage()) {
+        UnityToolsLanguage.ENGLISH -> Locale.ENGLISH
+        UnityToolsLanguage.CHINESE -> Locale.SIMPLIFIED_CHINESE
+        UnityToolsLanguage.FOLLOW_IDE -> DynamicBundle.getLocale()
     }
 
-    @JvmStatic
-    fun lazyMessage(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any?): Supplier<@Nls String> {
-        return instance.getLazyMessage(key, *params)
+    fun message(key: String, vararg params: Any): String {
+        val locale = currentLocale()
+        val bundle = bundles.getOrPut(locale) { ResourceBundle.getBundle(BUNDLE_NAME, locale, classLoader) }
+        val pattern = bundle.getString(key)
+        return if (params.isEmpty()) pattern else MessageFormat.format(pattern, *params.map { it.toString() }.toTypedArray())
     }
+
+    fun invalidateLocaleCache() = bundles.clear()
+
+    fun applyPresentations() {
+        val manager = ActionManager.getInstance()
+        ACTION_KEYS.forEach { (id, key) ->
+            val presentation = manager.getAction(id)?.templatePresentation ?: return@forEach
+            presentation.text = message("$key.text")
+            presentation.description = message("$key.description")
+        }
+        manager.getAction("UnityTools")?.templatePresentation?.text = message("group.UnityTools.text")
+        manager.getAction("UnityTools.UnityDataTools")?.templatePresentation?.text =
+            message("group.UnityDataTools.text")
+    }
+
+    private val ACTION_KEYS = listOf(
+        "UnityTools.RemoveMetaFile" to "action.UnityTools.RemoveMetaFile",
+        "UnityTools.OpenWithTypora" to "action.UnityTools.OpenWithTypora",
+        "UnityTools.Cloc" to "action.UnityTools.Cloc",
+        "UnityTools.UnityDataTools.Analyze" to "action.UnityTools.UnityDataTools.Analyze",
+        "UnityTools.UnityDataTools.Dump" to "action.UnityTools.UnityDataTools.Dump",
+        "UnityTools.UnityDataTools.ArchiveInfo" to "action.UnityTools.UnityDataTools.ArchiveInfo",
+        "UnityTools.UnityDataTools.ArchiveList" to "action.UnityTools.UnityDataTools.ArchiveList",
+        "UnityTools.UnityDataTools.SerializedFile" to "action.UnityTools.UnityDataTools.SerializedFile",
+        "UnityTools.UnityDataTools.FindRefs" to "action.UnityTools.UnityDataTools.FindRefs"
+    )
 }
