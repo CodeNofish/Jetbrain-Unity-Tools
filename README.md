@@ -16,7 +16,8 @@ Deletes the `.meta` file that belongs to the selected file, or recursively delet
 Counts code, comment and blank lines for the selected files or folders. The result window provides:
 
 - a summary of files, total lines, code, comments and blanks;
-- a per-language stacked bar chart with bundled SVG language icons;
+- four interactive views: stacked bars, grouped bars, columns and a donut pie chart, all with bundled SVG language icons;
+- a metric selector (total lines, code, comments, blanks), chart entrance/hover/selection animations and a detail panel that stays in sync across views;
 - a per-file table;
 - a **Copy Summary** action.
 
@@ -149,6 +150,7 @@ src/main/kotlin/cool/nofish/unitytools/
 ├── cloc/             Line counting core and language definitions
 ├── settings/         Settings state, settings UI and Typora locator
 ├── ui/               Statistics result window
+│   └── charts/       Reusable animated chart components
 └── unitydatatool/    UnityDataTools integration, downloads and dialogs
 
 src/main/resources/

@@ -15,56 +15,49 @@ import com.intellij.util.ui.JBUI
 import cool.nofish.unitytools.UnityToolsMessageBundle
 import cool.nofish.unitytools.cloc.ClocIcons
 import cool.nofish.unitytools.cloc.ClocResult
-import cool.nofish.unitytools.cloc.LanguageStat
+import cool.nofish.unitytools.ui.charts.AnimatedChartPanel
+import cool.nofish.unitytools.ui.charts.ChartDataset
+import cool.nofish.unitytools.ui.charts.ChartDetailPanel
+import cool.nofish.unitytools.ui.charts.ChartLegendPanel
+import cool.nofish.unitytools.ui.charts.ChartMetric
+import cool.nofish.unitytools.ui.charts.ChartPalette
+import cool.nofish.unitytools.ui.charts.ColumnChart
+import cool.nofish.unitytools.ui.charts.GroupedBarChart
+import cool.nofish.unitytools.ui.charts.HorizontalStackedBarChart
+import cool.nofish.unitytools.ui.charts.PieChart
 import java.awt.BorderLayout
-import java.awt.Color
 import java.awt.Component
-import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Font
-import java.awt.Graphics
-import java.awt.Graphics2D
-import java.awt.GridBagConstraints
-import java.awt.GridBagLayout
 import java.awt.GridLayout
-import java.awt.RenderingHints
 import java.awt.datatransfer.StringSelection
-import java.awt.geom.RoundRectangle2D
-import java.text.NumberFormat
 import javax.swing.BorderFactory
+import javax.swing.DefaultListCellRenderer
 import javax.swing.JButton
+import javax.swing.JComboBox
 import javax.swing.JComponent
+import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.JTable
 import javax.swing.SwingConstants
+import javax.swing.Timer
 import javax.swing.table.AbstractTableModel
 import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.TableRowSorter
-import javax.swing.Timer
 
-private val CODE_COLOR = JBColor(0x4C9AFF, 0x5FA8FF)
-private val COMMENT_COLOR = JBColor(0x59A869, 0x6DBA7C)
-private val BLANK_COLOR = JBColor(0xA8AFB8, 0x7A828C)
-private val NUMBER = NumberFormat.getIntegerInstance()
-
+private val NUMBER = java.text.NumberFormat.getIntegerInstance()
 private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
-
-private fun constraints(
-    x: Int,
-    y: Int,
-    weightX: Double = 1.0,
-    fill: Int = GridBagConstraints.HORIZONTAL
-): GridBagConstraints = GridBagConstraints(
-    x, y, 1, 1, weightX, 0.0,
-    GridBagConstraints.WEST, fill, JBUI.insets(2), 0, 0
-)
 
 class ClocResultDialog(private val project: Project?, private val result: ClocResult) : DialogWrapper(project) {
     private val copyButton = JButton(msg("cloc.copy"))
+    private val dataset = ChartDataset.from(result)
+    private val metricBox = JComboBox(ChartMetric.entries.toTypedArray()).apply { selectedIndex = 0 }
+    private val detailPanel = ChartDetailPanel()
+    private val charts = mutableListOf<AnimatedChartPanel>()
 
     init {
         title = msg("cloc.dialog.title")
-        setSize(JBUI.scale(960), JBUI.scale(640))
+        setSize(JBUI.scale(980), JBUI.scale(680))
         init()
     }
 
@@ -73,19 +66,61 @@ class ClocResultDialog(private val project: Project?, private val result: ClocRe
             border = JBUI.Borders.empty(12)
         }
 
-        root.add(createSummaryPanel(), BorderLayout.NORTH)
+        root.add(JBPanel<JBPanel<*>>(BorderLayout(0, JBUI.scale(8))).apply {
+            add(createSummaryPanel(), BorderLayout.CENTER)
+            add(createToolbar(), BorderLayout.SOUTH)
+        }, BorderLayout.NORTH)
 
         val tabs = JBTabbedPane()
-        tabs.addTab(msg("cloc.tab.languages"), createLanguagePanel())
+        addChartTab(tabs, msg("cloc.tab.languages"), HorizontalStackedBarChart(dataset, currentMetric()))
+        addChartTab(tabs, msg("cloc.tab.bar"), GroupedBarChart(dataset, currentMetric()))
+        addChartTab(tabs, msg("cloc.tab.column"), ColumnChart(dataset, currentMetric()))
+        addChartTab(tabs, msg("cloc.tab.pie"), PieChart(dataset, currentMetric()))
         tabs.addTab(msg("cloc.tab.files"), createFilePanel())
         root.add(tabs, BorderLayout.CENTER)
 
+        root.add(JBPanel<JBPanel<*>>(BorderLayout(JBUI.scale(12), 0)).apply {
+            add(detailPanel, BorderLayout.CENTER)
+            add(JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { add(copyButton) }, BorderLayout.EAST)
+        }, BorderLayout.SOUTH)
+
         copyButton.addActionListener { copySummary() }
-        root.add(
-            JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { add(copyButton) },
-            BorderLayout.SOUTH
-        )
         return root
+    }
+
+    private fun currentMetric(): ChartMetric =
+        metricBox.selectedItem as? ChartMetric ?: ChartMetric.LINES
+
+    private fun createToolbar(): JComponent {
+        metricBox.renderer = object : DefaultListCellRenderer() {
+            override fun getListCellRendererComponent(
+                list: JList<*>?,
+                value: Any?,
+                index: Int,
+                isSelected: Boolean,
+                hasFocus: Boolean
+            ): Component {
+                super.getListCellRendererComponent(list, value, index, isSelected, hasFocus)
+                text = (value as? ChartMetric)?.let { msg(it.labelKey) } ?: ""
+                return this
+            }
+        }
+        metricBox.addActionListener { charts.forEach { it.setMetric(currentMetric()) } }
+        return JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(10), 0)).apply {
+            add(JBLabel(msg("cloc.metric")))
+            add(metricBox)
+            add(ChartLegendPanel())
+            add(JBLabel(msg("cloc.hint")))
+        }
+    }
+
+    private fun addChartTab(tabs: JBTabbedPane, title: String, chart: AnimatedChartPanel) {
+        chart.onSelectionChanged = { label, source ->
+            detailPanel.showEntry(label?.let { name -> dataset.entries.firstOrNull { it.label == name } })
+            charts.filter { it !== source }.forEach { it.selectLabel(label, notify = false) }
+        }
+        charts.add(chart)
+        tabs.addTab(title, JBScrollPane(chart))
     }
 
     private fun createSummaryPanel(): JComponent {
@@ -111,44 +146,11 @@ class ClocResultDialog(private val project: Project?, private val result: ClocRe
                 JBLabel(NUMBER.format(value)).apply {
                     horizontalAlignment = SwingConstants.CENTER
                     font = font.deriveFont(Font.BOLD, JBUI.scale(18).toFloat())
-                    foreground = JBColor(0x3574F0, 0x6E9EFF)
+                    foreground = ChartPalette.ACCENT
                 },
                 BorderLayout.CENTER
             )
-            add(
-                JBLabel(label).apply { horizontalAlignment = SwingConstants.CENTER },
-                BorderLayout.SOUTH
-            )
-        }
-
-    private fun createLanguagePanel(): JComponent {
-        val rows = JBPanel<JBPanel<*>>(GridBagLayout()).apply {
-            border = JBUI.Borders.empty(8)
-            result.languages.forEachIndexed { index, stat ->
-                add(LanguageBar(stat), constraints(0, index))
-            }
-        }
-        return JBPanel<JBPanel<*>>(BorderLayout()).apply {
-            add(JBScrollPane(rows), BorderLayout.CENTER)
-            add(createLegend(), BorderLayout.SOUTH)
-        }
-    }
-
-    private fun createLegend(): JComponent =
-        JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(10), JBUI.scale(4))).apply {
-            border = JBUI.Borders.empty(4, 8)
-            add(legendItem(CODE_COLOR, "cloc.legend.code"))
-            add(legendItem(COMMENT_COLOR, "cloc.legend.comments"))
-            add(legendItem(BLANK_COLOR, "cloc.legend.blanks"))
-        }
-
-    private fun legendItem(color: Color, key: String): JComponent =
-        JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(4), 0)).apply {
-            add(JPanel().apply {
-                background = color
-                preferredSize = Dimension(JBUI.scale(10), JBUI.scale(10))
-            })
-            add(JBLabel(msg(key)))
+            add(JBLabel(label).apply { horizontalAlignment = SwingConstants.CENTER }, BorderLayout.SOUTH)
         }
 
     private fun createFilePanel(): JComponent {
@@ -203,10 +205,7 @@ class ClocResultDialog(private val project: Project?, private val result: ClocRe
             appendLine("${msg("cloc.summary.blanks")}: ${result.totalBlanks}")
             appendLine()
             result.languages.forEach { stat ->
-                appendLine(
-                    "${stat.name}: ${stat.code} / ${stat.comments} / ${stat.blanks} " +
-                        "(${stat.files} files)"
-                )
+                appendLine("${stat.name}: ${stat.code} / ${stat.comments} / ${stat.blanks} (${stat.files} files)")
             }
         }
         CopyPasteManager.getInstance().setContents(StringSelection(text))
@@ -218,61 +217,6 @@ class ClocResultDialog(private val project: Project?, private val result: ClocRe
             .getNotificationGroup("Unity Tools")
             .createNotification(msg("cloc.copied"), "", NotificationType.INFORMATION)
             .notify(project)
-    }
-
-    private class LanguageBar(stat: LanguageStat) : JBPanel<JBPanel<*>>(GridBagLayout()) {
-        init {
-            border = JBUI.Borders.empty(4, 6)
-            add(JBLabel(ClocIcons.forLanguage(stat.name)), constraints(0, 0, 0.0, GridBagConstraints.NONE))
-
-            val nameLabel = JBLabel(stat.name).apply {
-                toolTipText = stat.name
-                preferredSize = Dimension(JBUI.scale(140), preferredSize.height)
-            }
-            add(nameLabel, constraints(1, 0, 0.0, GridBagConstraints.NONE))
-
-            add(BarPanel(stat), constraints(2, 0, 1.0, GridBagConstraints.BOTH))
-
-            val countLabel = JBLabel("${NUMBER.format(stat.code)} / ${NUMBER.format(stat.total)}").apply {
-                toolTipText = msg("cloc.legend.code") + " / " + msg("cloc.summary.lines")
-            }
-            add(countLabel, constraints(3, 0, 0.0, GridBagConstraints.NONE))
-        }
-    }
-
-    private class BarPanel(private val stat: LanguageStat) : JBPanel<JBPanel<*>>() {
-        init {
-            preferredSize = Dimension(JBUI.scale(280), JBUI.scale(16))
-            toolTipText = "${NUMBER.format(stat.code)} / ${NUMBER.format(stat.comments)} / ${NUMBER.format(stat.blanks)}"
-        }
-
-        override fun paintComponent(g: Graphics) {
-            super.paintComponent(g)
-            val g2 = g.create() as Graphics2D
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-
-            val width = width - 4
-            val height = height - 4
-            val track = RoundRectangle2D.Float(2f, 2f, width.toFloat(), height.toFloat(), height.toFloat(), height.toFloat())
-            g2.clip = track
-            g2.color = JBColor(0xE6E9ED, 0x3C4148)
-            g2.fill(track)
-
-            val total = stat.total.coerceAtLeast(1)
-            var x = 2
-            for ((count, color) in listOf(
-                stat.code to CODE_COLOR,
-                stat.comments to COMMENT_COLOR,
-                stat.blanks to BLANK_COLOR
-            )) {
-                val segment = (width.toLong() * count / total).toInt()
-                if (segment <= 0) continue
-                g2.color = color
-                g2.fillRect(x, 2, segment, height)
-                x += segment
-            }
-            g2.dispose()
-        }
     }
 
     private class FileTableModel(private val result: ClocResult) : AbstractTableModel() {
@@ -304,5 +248,4 @@ class ClocResultDialog(private val project: Project?, private val result: ClocRe
             }
         }
     }
-
 }
