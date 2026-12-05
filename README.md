@@ -1,292 +1,162 @@
-# Unity-tools
+# Unity Tools
 
-[![Twitter Follow](https://img.shields.io/badge/follow-%40JBPlatform-1DA1F2?logo=twitter)](https://twitter.com/JBPlatform)
-[![Developers Forum](https://img.shields.io/badge/JetBrains%20Platform-Join-blue)][jb:forum]
+Unity-specific utilities for JetBrains IDEs, available from the **Editor Tools** group in the Project View context menu.
 
-## Connect repository to GitHub
+[![JetBrains Marketplace](https://img.shields.io/badge/JetBrains%20Marketplace-Unity%20Tools-blue)](https://plugins.jetbrains.com/plugin/36637-unity-tools)
+[![Build](https://github.com/CodeNofish/Jetbrain-Unity-Tools/actions/workflows/build.yml/badge.svg)](https://github.com/CodeNofish/Jetbrain-Unity-Tools/actions/workflows/build.yml)
 
-1. [Create a new repository](https://github.com/new) on GitHub.
-2. Run the following commands to initialize and push this project to the repository created in step 1:
+## Features
+
+### Remove Meta File
+
+Deletes the `.meta` file that belongs to the selected file, or recursively deletes every `.meta` file under the selected folder. A confirmation dialog lists the affected files before anything is removed.
+
+### Count Lines (cloc)
+
+Counts code, comment and blank lines for the selected files or folders. The result window provides:
+
+- a summary of files, total lines, code, comments and blanks;
+- a per-language stacked bar chart with bundled SVG language icons;
+- a per-file table;
+- a **Copy Summary** action.
+
+The counting core is a Kotlin port of the gocloc algorithm and understands 200+ languages, including nested block comments, shebangs, BOM markers and ambiguous file extensions.
+
+### Open with Typora
+
+Opens the selected file or folder in Typora. The executable path can be configured in the settings; on Windows it can also be detected automatically.
+
+### UnityDataTools
+
+Integrates the [UnityDataTools](https://github.com/Unity-Technologies/UnityDataTools) command-line tool:
+
+| Action | Description |
+|--------|-------------|
+| **Analyze...** | Analyze Unity build files into a SQLite database |
+| **Dump SerializedFile** | Dump a SerializedFile as human-readable text |
+| **Archive Info** | Show summary information for a Unity Archive |
+| **List Archive Contents** | List the entries of a Unity Archive |
+| **Inspect SerializedFile...** | Inspect header, metadata, objects or external references |
+| **Find References...** | Trace reference chains in an analysis database |
+
+On first use the latest UnityDataTools release is downloaded from GitHub, verified against the release's SHA-256 checksums, and extracted into the install directory. The download can be disabled or triggered manually in the settings.
+
+Supported platforms: Windows x64, macOS arm64 and Linux x64. If automatic download is disabled, point the install directory to an existing UnityDataTool installation or make `UnityDataTool` available on `PATH`.
+
+### Localization
+
+The UI is available in English and Simplified Chinese. English is the default; **Follow IDE language** uses the IDE locale when a translation exists and falls back to English otherwise.
+
+## Requirements
+
+- IntelliJ Platform 2026.2 (build 262) or newer.
+- JDK 21 for building from source.
+
+## Installation
+
+### JetBrains Marketplace
+
+Open **Settings / Preferences > Plugins > Marketplace**, search for **Unity Tools** and install it.
+
+### From a release archive
+
+Download `unity-tools-<version>.zip` from the [releases page](https://github.com/CodeNofish/Jetbrain-Unity-Tools/releases), then use **Settings / Preferences > Plugins > Gear icon > Install Plugin from Disk...**.
+
+## Usage
+
+Right-click a file or folder in the Project View and open **Editor Tools**:
+
+```text
+Editor Tools
+├── Remove Meta File
+├── Count Lines (cloc)
+├── Open with Typora
+└── UnityDataTools
+    ├── Analyze...
+    ├── Dump SerializedFile
+    ├── Archive Info
+    ├── List Archive Contents
+    ├── Inspect SerializedFile...
+    └── Find References...
+```
+
+## Settings
+
+Open **Settings / Preferences > Tools > Unity Tools**.
+
+| Setting | Description |
+|---------|-------------|
+| Enable "Remove Meta File" action | Show or hide the action in the context menu |
+| Enable "Count Lines (cloc)" action | Show or hide the action in the context menu |
+| Typora executable path | Path to the Typora executable; leave empty for auto-detection |
+| Download UnityDataTool automatically when needed | Download and verify the latest release on first use |
+| Install directory | Custom UnityDataTools location; empty uses the default directory |
+| Download / Update | Download or update UnityDataTools immediately |
+| Language | English, Simplified Chinese, or Follow IDE language |
+
+Default UnityDataTools install directories:
+
+- Windows: `%LOCALAPPDATA%\Programs\UnityDataTool`
+- Linux/macOS: `~/.local/share/UnityDataTool`
+
+## Building from source
 
 ```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/<username>/<repository>.git
-git push -u origin main
+./gradlew build          # Build and run checks
+./gradlew test           # Run unit tests
+./gradlew runIde         # Launch a sandbox IDE with the plugin
+./gradlew buildPlugin    # Create the distributable ZIP
+./gradlew verifyPlugin   # Run the IntelliJ Plugin Verifier
 ```
 
-3. Configure publishing [secrets](https://docs.github.com/en/actions/security-guides/encrypted-secrets) in the GitHub repository settings:
-
-| Secret                 | Description                                                                                                |
-|------------------------|------------------------------------------------------------------------------------------------------------|
-| `PUBLISH_TOKEN`        | JetBrains Marketplace token — [generate here](https://plugins.jetbrains.com/author/me/tokens)              |
-| `CERTIFICATE_CHAIN`    | Plugin signing certificate chain ([docs](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)) |
-| `PRIVATE_KEY`          | Plugin signing private key                                                                                 |
-| `PRIVATE_KEY_PASSWORD` | Password for the private key                                                                               |
-
-## Overview
-
-This repository implements an IntelliJ Platform plugin.
-
-The **Editor Tools** context menu in the Project View provides:
-
-- **Remove Meta File** — delete Unity `.meta` files.
-- **Count Lines (cloc)** — visual code/comment/blank statistics with language icons.
-- **Open with Typora** — open markdown files or folders in Typora.
-- **UnityDataTools** — analyze, dump and inspect Unity build files with [UnityDataTool](https://github.com/Unity-Technologies/UnityDataTools). On first use the latest release is downloaded automatically (SHA-256 verified). The install directory and automatic download can be configured in **Settings / Preferences > Tools > Unity Tools**.
-
-## Demo Functionality
-
-The sample plugin adds a `My Tool Window` tool window with a simple functionality of shuffling a random number.
-
-## Plugin structure
-
-A generated project contains the following content structure:
-
-```
-.
-├── .github/                GitHub Workflows, issue templates, and Dependabot configuration
-├── .qodana
-│   └── profiles
-│       └── plugin.yaml     Qodana plugin inspections profile
-├── .run/                   Predefined Run/Debug Configurations
-├── gradle
-│   ├── wrapper/            Gradle Wrapper
-│   ├── libs.versions.toml  Version catalog
-├── src                     Plugin sources
-│   └── main
-│       ├── kotlin/         Kotlin production sources
-│       └── resources/      Plugin resources
-│           ├── META-INF/   Plugin configuration file and logo
-│           └── messages/   Message bundles
-├── .gitignore              Git ignoring rules
-├── build.gradle.kts        Gradle build configuration
-├── gradle.properties       Gradle configuration properties
-├── gradlew                 *nix Gradle Wrapper script
-├── gradlew.bat             Windows Gradle Wrapper script
-├── README.md               This file
-├── qodana.yml              Qodana code inspections configuration
-└── settings.gradle.kts     Gradle project settings
-```
-
-In addition to the configuration files, the most crucial part is the `src` directory, which contains our implementation and the manifest for our plugin – [plugin.xml][file:plugin.xml].
-
-> [!NOTE]
-> To use Java in your plugin, create the `/src/main/java` directory.
-
-The plugin logo is placed in `src/main/resources/META-INF/pluginIcon.svg`.
-See [Plugin Logo][docs:logo] for more information and logo requirements.
-
-## Build script
-
-The [build.gradle.kts][file:build.gradle.kts] is the core of the project definition.
-It applies three Gradle plugins:
-
-| Plugin                             | Description                                                                      |
-|------------------------------------|----------------------------------------------------------------------------------|
-| `org.jetbrains.kotlin.jvm`         | Adds Kotlin support                                                              |
-| `org.jetbrains.changelog`          | Simplifies patching the [CHANGELOG.md][file:CHANGELOG.md] file                   |
-| `org.jetbrains.intellij.platform`  | The [IntelliJ Platform Gradle Plugin][docs:intellij-platform-gradle-plugin-docs] |
-
-The `intellijPlatform` dependencies block selects the IDE to compile against. The target is configured through two Gradle properties in [gradle.properties][file:gradle.properties]:
+The target IDE is configured in `gradle.properties`:
 
 ```properties
 platformType = IC
 platformVersion = 2026.2.5.1
 ```
 
-| `platformType`  | Target IDE                     | Dependency helper                            |
-|-----------------|--------------------------------|----------------------------------------------|
-| `IC` / `IJ` / `IU` | IntelliJ IDEA (Community/Ultimate, unified since 2025.3) | `intellijIdea(...)`       |
-| `AI`            | Android Studio                 | `androidStudio(...)`                         |
-| `CL`            | CLion                          | `clion(...)`                                 |
-| `DB` / `DG`     | DataGrip                       | `datagrip(...)`                              |
-| `DS`            | DataSpell                      | `dataspell(...)`                             |
-| `FB` / `FLIJ`   | Fleet Backend                  | `fleetBackend(...)`                          |
-| `GW`            | Gateway                        | `gateway(...)`                               |
-| `GO`            | GoLand                         | `goland(...)`                                |
-| `MPS`           | MPS                            | `mps(...)`                                   |
-| `PS`            | PhpStorm                       | `phpstorm(...)`                              |
-| `PC` / `PY`     | PyCharm (Community/Professional, unified since 2025.3) | `pycharm(...)` |
-| `RD`            | Rider                          | `rider(...)`                                 |
-| `RM`            | RubyMine                       | `rubymine(...)`                              |
-| `RR`            | RustRover                      | `rustRover(...)`                             |
-| `WS`            | WebStorm                       | `webstorm(...)`                              |
-| `JC` / `JBC`    | JetBrains Client               | `create(IntelliJPlatformType.JetBrainsClient, ...)` |
+Any `IntelliJPlatformType` product code can be used, for example:
 
-Override the target on the command line, for example:
-
-```shell
+```bash
 ./gradlew runIde -PplatformType=RD -PplatformVersion=2026.3.0.2
 ```
 
-> [!NOTE]
-> Since 2025.3, IntelliJ IDEA Community/Ultimate and PyCharm Community/Professional share a single distribution, so `IC`/`IJ`/`IU` and `PC`/`PY` use the unified `intellijIdea(...)` and `pycharm(...)` dependencies.
->
-> Some products (Android Studio, DataSpell, MPS, Fleet Backend, JetBrains Client) have independent version trains or download mechanisms. When switching to them, set `platformVersion` to a version that actually exists for that product. The configured defaults are for IntelliJ IDEA only.
+## Releasing
 
-See [Target Versions][docs:target-version] and [Dependencies Extension][docs:dependencies-extension] for more information.
+Publishing is automated by the `Release` GitHub Actions workflow when a GitHub Release is published:
 
-The `intellijPlatform` dependencies block also contains a dependency on the platform testing framework:
+1. Update `version` in `gradle.properties` and update `CHANGELOG.md`.
+2. Create and publish a GitHub Release with the same version tag.
+3. The workflow builds the plugin, signs it, publishes it to JetBrains Marketplace, and uploads the ZIP to the release.
 
-```kotlin
-testFramework(TestFrameworkType.Platform)
-```
-
-See [Testing][docs:testing] for more information
-
-## Plugin configuration file
-
-The plugin configuration file is a [plugin.xml][file:plugin.xml] file located in the `src/main/resources/META-INF` directory.
-It provides general information about the plugin, its dependencies, extensions, and listeners.
-
-You can read more about this file in the [Plugin Configuration File][docs:plugin.xml] section of our documentation.
-
-### Plugin ID and name
-
-Generated plugin ID and name may require adjustment.
-
-These values are generated based on _Group ID_ and _Artifact ID_ provided in the IDE Plugin wizard.
-It is recommended to review `<id>` and `<name>` elements in the plugin.xml file, and adjust them if needed.
-
-Please note that Gradle properties `rootProject.name` and `project.group` don't need to match the `<id>` and `<name>` elements.
-There is no IntelliJ Platform-related reason they should as they serve different functions.
-
-## Predefined Run/Debug configurations
-
-Within the default project structure, there is a `.run` directory provided containing predefined *Run/Debug configurations* that expose corresponding Gradle tasks:
-
-| Configuration name                  | Description                                                                                                                                                                         |
-|-------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Run IDE with Plugin                 | Runs [`:runIde`][docs:intellij-platform-gradle-plugin-runIde] with the default target IDE from `gradle.properties`. Use the *Debug* icon for plugin debugging.                         |
-| Run IDE with Plugin (Rider)         | Runs `:runIde` with `-PplatformType=RD` in Rider.                                                                                                                                    |
-| Run IDE with Plugin (PyCharm)       | Runs `:runIde` with `-PplatformType=PY` in PyCharm.                                                                                                                                  |
-| Run IDE with Plugin (GoLand)        | Runs `:runIde` with `-PplatformType=GO` in GoLand.                                                                                                                                  |
-| Run Tests                           | Runs [`:check`][gradle:lifecycle-tasks] Gradle task.                                                                                                                                |
-| Run Verifications                   | Runs [`:verifyPlugin`][docs:intellij-platform-gradle-plugin-verifyPlugin] IntelliJ Platform Gradle Plugin task to check the plugin compatibility against the specified IntelliJ IDEs. |
-
-The predefined configurations cover the four most common targets. To run the plugin in any other supported IDE, add a Gradle run configuration with task `runIde` and script parameters `-PplatformType=<CODE> -PplatformVersion=<VERSION>`, or use the command line directly. See the `platformType` table above for all available codes.
-
-> [!NOTE]
-> You can find the logs from the running task in the `idea.log` tab.
-
-## Publishing the plugin
-
-> [!TIP]
-> Make sure to follow all guidelines listed in [Publishing a Plugin][docs:publishing] to follow all recommended and required steps.
-
-Releasing a plugin to [JetBrains Marketplace](https://plugins.jetbrains.com) is a straightforward operation that uses the `publishPlugin` Gradle task provided by the [intellij-platform-gradle-plugin][docs:intellij-platform-gradle-plugin-docs].
-
-You can also upload the plugin to the [JetBrains Plugin Repository](https://plugins.jetbrains.com/plugin/upload) manually via UI.
-
-## GitHub Integration
-
-### GitHub Actions
-
-The project includes [GitHub Actions][https://docs.github.com/en/actions] workflows for automated CI/CD:
-
-| Workflow | Trigger | Description |
-|---|---|---|
-| [Build](.github/workflows/build.yml) | Push / PR | Builds, tests, and verifies the plugin; creates a draft release |
-| [Release](.github/workflows/release.yml) | GitHub Release | Publishes the plugin to JetBrains Marketplace |
-
-#### Marketplace publishing secrets
-
-Add these secrets in **Settings &gt; Secrets and variables &gt; Actions** before publishing:
+Required repository secrets:
 
 | Secret | Purpose |
-|---|---|
-| `PUBLISH_TOKEN` | JetBrains Marketplace permanent token |
-| `CERTIFICATE_CHAIN` | Plugin signing certificate chain |
-| `PRIVATE_KEY` | Signing private key |
-| `PRIVATE_KEY_PASSWORD` | Signing key password |
+|--------|---------|
+| `JETBRAINS_MARKETPLACE_TOKEN` (or `PUBLISH_TOKEN`) | JetBrains Marketplace token used for publishing |
+| `CERTIFICATE_CHAIN` | Base64-encoded plugin signing certificate chain |
+| `PRIVATE_KEY` | Base64-encoded plugin signing private key |
+| `PRIVATE_KEY_PASSWORD` | Password for the private key |
 
-The Build workflow creates a draft GitHub release once CI passes. Publishing that release triggers the Release workflow, which patches the changelog, signs the plugin ZIP, and uploads it to the Marketplace. The published version comes from `gradle.properties` and must not end with `-SNAPSHOT`.
+Signing is mandatory for publishing to JetBrains Marketplace.
 
-### GitHub issue templates
+## Project structure
 
-The project includes GitHub issue templates:
-- [Bug Report](.github/ISSUE_TEMPLATE/bug-report.yml)
-- [Feature Request](.github/ISSUE_TEMPLATE/feature-request.yml)
+```text
+src/main/kotlin/cool/nofish/unitytools/
+├── actions/          Remove Meta File, Count Lines, Open with Typora actions
+├── cloc/             Line counting core and language definitions
+├── settings/         Settings state, settings UI and Typora locator
+├── ui/               Statistics result window
+└── unitydatatool/    UnityDataTools integration, downloads and dialogs
 
-See [Syntax for issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms).
+src/main/resources/
+├── META-INF/plugin.xml
+├── icons/languages/  SVG icons used by the statistics window
+└── messages/         English and Chinese message bundles
+```
 
-### Dependabot
+## License
 
-[Dependabot configuration](.github/dependabot.yml) file enables tracking outdated or vulnerable dependencies.
-
-## Qodana Code Inspections
-
-> Running Qodana locally requires [Docker](https://www.docker.com/).
-
-Qodana integration adds the possibility of inspecting the plugin code against the same inspections that are available in JetBrains IDEs.
-
-This plugin project declares a Qodana inspections profile: `.qodana/profiles/plugin.yaml`.
-It is referenced in the `qodana.yml` configuration file.
-
-The profile includes the default profiles of JetBrains IDEs and all inspections from the **Plugin DevKit** category.
-
-See more about [Qodana inspection profiles](https://www.jetbrains.com/help/qodana/inspection-profiles.html).
-
-### Qodana Gradle Plugin
-
-To run Qodana code inspections locally
-1. Make sure that Docker is running.
-2. Run the `qodanaScan` Gradle task in the project root:
-   ```
-   ./gradlew qodanaScan
-   ```
-
-It generates results in `build/qodana/results/`.
-To view the results open one of:
-- `qodana.sarif.json` - opens the results in the IDE
-- `report/index.html` - to see the report in the browser
-
-See more information about [Gradle integration](https://www.jetbrains.com/help/qodana/quick-start.html#quickstart-gradle-plugin).
-
-### Qodana GitHub Action
-
-The Code Inspection GitHub Action invokes Qodana analysis on GitHub on push to the main branch and when a PR is opened.
-The PR analysis includes only the newly introduced issues.
-
-Results can be viewed in the workflow results in the **Qodana for JVM** tab.
-They are also automatically posted in the PR comment.
-
-## Useful links
-
-- [IntelliJ Platform SDK Plugin SDK][docs]
-- [IntelliJ Platform Gradle Plugin Documentation][docs:intellij-platform-gradle-plugin-docs]
-- [IntelliJ Platform Explorer][jb:ipe]
-- [JetBrains Marketplace Quality Guidelines][jb:quality-guidelines]
-- [IntelliJ Platform UI Guidelines][jb:ui-guidelines]
-- [JetBrains Marketplace Paid Plugins][jb:paid-plugins]
-- [IntelliJ SDK Code Samples][gh:code-samples]
-
-[docs]: https://plugins.jetbrains.com/docs/intellij
-[docs:plugin.xml]: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html?from=IJPluginReadmeFile
-[docs:publishing]: https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html?from=IJPluginReadmeFile
-[docs:intellij-platform-gradle-plugin-docs]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html?from=IJPluginReadmeFile
-[docs:intellij-platform-gradle-plugin-runIde]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html?from=IJPluginReadmeFile#runIde
-[docs:intellij-platform-gradle-plugin-verifyPlugin]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-tasks.html?from=IJPluginReadmeFile#verifyPlugin
-[docs:logo]: https://plugins.jetbrains.com/docs/intellij/plugin-icon-file.html?from=IJPluginReadmeFile
-[docs:dependencies-extension]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html?from=IJPluginReadmeFile
-[docs:target-version]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html?from=IJPluginReadmeFile#target-versions
-[docs:testing]: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-dependencies-extension.html?from=IJPluginReadmeFile#testing
-
-[file:build.gradle.kts]: ./build.gradle.kts
-[file:CHANGELOG.md]: ./CHANGELOG.md
-[file:gradle.properties]: ./gradle.properties
-[file:plugin.xml]: ./src/main/resources/META-INF/plugin.xml
-
-[gh:code-samples]: https://github.com/JetBrains/intellij-sdk-code-samples
-
-[gradle:lifecycle-tasks]: https://docs.gradle.org/current/userguide/java_plugin.html#lifecycle_tasks
-
-[jb:github]: https://github.com/JetBrains/.github/blob/main/profile/README.md
-[jb:forum]: https://platform.jetbrains.com/
-[jb:quality-guidelines]: https://plugins.jetbrains.com/docs/marketplace/quality-guidelines.html
-[jb:paid-plugins]: https://plugins.jetbrains.com/docs/marketplace/paid-plugins-marketplace.html
-[jb:ipe]: https://jb.gg/ipe
-[jb:ui-guidelines]: https://jetbrains.github.io/ui
+[MIT](LICENSE)
