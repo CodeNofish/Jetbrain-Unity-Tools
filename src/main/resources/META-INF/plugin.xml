@@ -18,7 +18,7 @@
           <li>Remove Meta File: delete a file's <code>.meta</code> file, or recursively delete all <code>.meta</code> files under a folder from the Project View context menu.</li>
           <li>Confirmation dialog before deletion, with the affected files listed.</li>
           <li>Open with Typora: open the selected file or folder in Typora, with a configurable executable path or Windows auto-detection.</li>
-          <li>Count Lines (cloc): count code, comment and blank lines of the selected files or folders, with a visual per-language breakdown and a per-file table.</li>
+          <li>Count Lines (cloc): count code, comment and blank lines of the selected files or folders, with interactive bar, column and pie views and a per-file table.</li>
           <li>UnityDataTools: analyze, dump and inspect Unity build files from the context menu, with automatic tool download and a configurable install directory.</li>
           <li>Enable or disable the actions in <b>Settings / Preferences &gt; Tools &gt; Unity Tools</b>.</li>
         </ul>

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Multiple interactive chart views in the cloc result window: stacked bars, grouped bars, columns and a donut pie chart, with metric selection, entrance/hover/selection animations and a synchronized detail panel.
+- Reusable chart components under `ui/charts`.
+
 ### Fixed
 
 - Renamed the Project View context menu group to "Unity Tools" / "Unity工具包" and registered it directly at the root level, next to built-in groups such as Tools.
