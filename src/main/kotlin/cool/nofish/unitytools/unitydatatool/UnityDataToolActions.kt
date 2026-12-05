@@ -24,6 +24,7 @@ abstract class UnityDataToolAction : AnAction() {
     protected abstract fun buildCommand(project: Project, files: List<VirtualFile>): CommandSpec?
 
     override fun update(e: AnActionEvent) {
+        UnityToolsMessageBundle.applyPresentations()
         val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)
         val visible = !requiresSelection || (
             !files.isNullOrEmpty() && (!filesOnly || files.all { !it.isDirectory })

@@ -16,6 +16,7 @@ import cool.nofish.unitytools.ui.ClocResultDialog
 
 class ClocAction : AnAction() {
     override fun update(e: AnActionEvent) {
+        UnityToolsMessageBundle.applyPresentations()
         val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)
         e.presentation.isEnabledAndVisible =
             UnityToolsSettingsState.getInstance().clocActionEnabled && !files.isNullOrEmpty()

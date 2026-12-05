@@ -11,6 +11,7 @@ import cool.nofish.unitytools.settings.UnityToolsSettingsState
 
 class OpenWithTyporaAction : AnAction() {
     override fun update(e: AnActionEvent) {
+        UnityToolsMessageBundle.applyPresentations()
         val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)
         e.presentation.isEnabledAndVisible = !files.isNullOrEmpty()
     }

@@ -11,17 +11,22 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBPanel
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.JBUI
+import cool.nofish.unitytools.UnityToolsLanguage
 import cool.nofish.unitytools.UnityToolsMessageBundle
 import cool.nofish.unitytools.unitydatatool.UnityDataToolManager
+import java.awt.Component
 import java.awt.Desktop
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.GridBagConstraints
 import java.awt.GridBagLayout
 import java.io.File
+import javax.swing.DefaultListCellRenderer
 import javax.swing.JButton
+import javax.swing.JComboBox
 import javax.swing.JComponent
 import javax.swing.JFileChooser
+import javax.swing.JList
 
 class UnityToolsSettingsConfigurable : Configurable {
     private var removeMetaCheckBox: JBCheckBox? = null
@@ -30,6 +35,7 @@ class UnityToolsSettingsConfigurable : Configurable {
     private var unityDataToolsAutoDownloadBox: JBCheckBox? = null
     private var unityDataToolsField: JBTextField? = null
     private var unityDataToolsStatus: JBLabel? = null
+    private var languageBox: JComboBox<UnityToolsLanguage>? = null
 
     override fun getDisplayName(): String = UnityToolsMessageBundle.message("settings.UnityTools.displayName")
 
@@ -96,6 +102,24 @@ class UnityToolsSettingsConfigurable : Configurable {
             }
         }
         unityDataToolsStatus = JBLabel().apply { updateStatus() }
+
+        val languageCombo = JComboBox(UnityToolsLanguage.entries.toTypedArray()).apply {
+            renderer = object : DefaultListCellRenderer() {
+                override fun getListCellRendererComponent(
+                    list: JList<*>?,
+                    value: Any?,
+                    index: Int,
+                    isSelected: Boolean,
+                    hasFocus: Boolean
+                ): Component {
+                    super.getListCellRendererComponent(list, value, index, isSelected, hasFocus)
+                    if (value is UnityToolsLanguage) text = UnityToolsMessageBundle.message(value.labelKey)
+                    return this
+                }
+            }
+            selectedItem = UnityToolsLanguage.fromId(state.languageMode)
+        }
+        languageBox = languageCombo
 
         return JBPanel<JBPanel<*>>(GridBagLayout()).apply {
             border = JBUI.Borders.empty(12)
@@ -172,6 +196,9 @@ class UnityToolsSettingsConfigurable : Configurable {
                 row(12)
             )
             add(unityDataToolsStatus, row(13))
+            add(JBLabel(UnityToolsMessageBundle.message("settings.UnityTools.language")), row(14))
+            add(languageCombo, row(15))
+            add(JBLabel(UnityToolsMessageBundle.message("settings.UnityTools.language.comment")), row(16))
         }
     }
 
@@ -181,7 +208,8 @@ class UnityToolsSettingsConfigurable : Configurable {
             clocCheckBox?.isSelected != state.clocActionEnabled ||
             typoraField?.text?.trim() != state.typoraPath ||
             unityDataToolsAutoDownloadBox?.isSelected != state.unityDataToolsAutoDownload ||
-            unityDataToolsField?.text?.trim() != state.unityDataToolsDirectory
+            unityDataToolsField?.text?.trim() != state.unityDataToolsDirectory ||
+            (languageBox?.selectedItem as? UnityToolsLanguage)?.id != state.languageMode
     }
 
     override fun apply() {
@@ -191,6 +219,9 @@ class UnityToolsSettingsConfigurable : Configurable {
         state.typoraPath = typoraField?.text?.trim() ?: ""
         unityDataToolsAutoDownloadBox?.let { state.unityDataToolsAutoDownload = it.isSelected }
         state.unityDataToolsDirectory = unityDataToolsField?.text?.trim() ?: ""
+        (languageBox?.selectedItem as? UnityToolsLanguage)?.let { state.languageMode = it.id }
+        UnityToolsMessageBundle.invalidateLocaleCache()
+        UnityToolsMessageBundle.applyPresentations()
         updateStatus()
     }
 
@@ -201,6 +232,7 @@ class UnityToolsSettingsConfigurable : Configurable {
         typoraField?.text = state.typoraPath
         unityDataToolsAutoDownloadBox?.isSelected = state.unityDataToolsAutoDownload
         unityDataToolsField?.text = state.unityDataToolsDirectory
+        languageBox?.selectedItem = UnityToolsLanguage.fromId(state.languageMode)
         updateStatus()
     }
 
@@ -211,6 +243,7 @@ class UnityToolsSettingsConfigurable : Configurable {
         unityDataToolsAutoDownloadBox = null
         unityDataToolsField = null
         unityDataToolsStatus = null
+        languageBox = null
     }
 
     private fun updateStatus() {
