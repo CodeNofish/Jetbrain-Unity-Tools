@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 1.0.5 - 2026-12-06
+
 ### Added
 
 - Segment-level hover in all cloc chart views: hovering a code, comment or blank segment highlights it and updates the detail panel and tooltip.
