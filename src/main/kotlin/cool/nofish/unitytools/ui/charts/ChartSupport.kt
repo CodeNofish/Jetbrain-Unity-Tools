@@ -18,6 +18,7 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 
 private val NUMBER = NumberFormat.getIntegerInstance()
+private val PERCENT = NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
 private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
 
 class ChartLegendPanel : JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(12), JBUI.scale(2))) {
@@ -56,7 +57,7 @@ class ChartDetailPanel : JBPanel<JBPanel<*>>(BorderLayout(JBUI.scale(8), 0)) {
         showEntry(null)
     }
 
-    fun showEntry(entry: ChartEntry?) {
+    fun showEntry(entry: ChartEntry?, series: Int = -1) {
         if (entry == null) {
             iconLabel.icon = null
             titleLabel.text = msg("cloc.selection.none")
@@ -65,13 +66,25 @@ class ChartDetailPanel : JBPanel<JBPanel<*>>(BorderLayout(JBUI.scale(8), 0)) {
             return
         }
         iconLabel.icon = ClocIcons.forLanguage(entry.label)
-        titleLabel.text = entry.label
         titleLabel.font = titleLabel.font.deriveFont(Font.BOLD, JBUI.scale(13).toFloat())
+        val seriesMetric = CHART_SERIES_METRICS.getOrNull(series)
+        if (seriesMetric == null) {
+            titleLabel.text = entry.label
+            statsLabel.text = listOf(
+                "${msg("cloc.selection.files")}: ${entry.files}",
+                "${msg("cloc.summary.code")}: ${NUMBER.format(entry.code)}",
+                "${msg("cloc.summary.comments")}: ${NUMBER.format(entry.comments)}",
+                "${msg("cloc.summary.blanks")}: ${NUMBER.format(entry.blanks)}",
+                "${msg("cloc.summary.lines")}: ${NUMBER.format(entry.total)}"
+            ).joinToString("   ")
+            return
+        }
+        val value = seriesMetric.value(entry)
+        val percent = PERCENT.format(value.toDouble() / entry.total.coerceAtLeast(1))
+        titleLabel.text = "${entry.label} · ${msg(seriesMetric.labelKey)}"
         statsLabel.text = listOf(
+            "${msg(seriesMetric.labelKey)}: ${NUMBER.format(value)} ($percent)",
             "${msg("cloc.selection.files")}: ${entry.files}",
-            "${msg("cloc.summary.code")}: ${NUMBER.format(entry.code)}",
-            "${msg("cloc.summary.comments")}: ${NUMBER.format(entry.comments)}",
-            "${msg("cloc.summary.blanks")}: ${NUMBER.format(entry.blanks)}",
             "${msg("cloc.summary.lines")}: ${NUMBER.format(entry.total)}"
         ).joinToString("   ")
     }

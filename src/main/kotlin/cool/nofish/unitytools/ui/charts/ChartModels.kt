@@ -36,6 +36,12 @@ data class ChartEntry(
     fun value(metric: ChartMetric): Int = metric.value(this)
 }
 
+internal val CHART_SERIES_METRICS: List<ChartMetric> = listOf(
+    ChartMetric.CODE,
+    ChartMetric.COMMENTS,
+    ChartMetric.BLANKS
+)
+
 data class ChartDataset(val entries: List<ChartEntry>) {
     fun max(metric: ChartMetric): Int = entries.maxOfOrNull { it.value(metric) } ?: 0
 

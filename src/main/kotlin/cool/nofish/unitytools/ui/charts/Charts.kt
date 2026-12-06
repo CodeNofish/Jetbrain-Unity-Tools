@@ -5,6 +5,8 @@ import com.intellij.util.ui.JBUI
 import cool.nofish.unitytools.UnityToolsMessageBundle
 import cool.nofish.unitytools.cloc.ClocIcons
 import java.awt.AlphaComposite
+import java.awt.BasicStroke
+import java.awt.Color
 import java.awt.Dimension
 import java.awt.Font
 import java.awt.FontMetrics
@@ -22,6 +24,12 @@ import kotlin.math.sin
 
 private val NUMBER = NumberFormat.getIntegerInstance()
 private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
+
+private data class SegmentBounds(val entry: Int, val series: Int, val rect: Rectangle)
+
+private fun SegmentBounds.contains(x: Int, y: Int, paddingX: Int = 0, paddingY: Int = 0): Boolean =
+    x >= rect.x - paddingX && x < rect.x + rect.width + paddingX &&
+        y >= rect.y - paddingY && y < rect.y + rect.height + paddingY
 
 private fun drawText(
     g2: Graphics2D,
@@ -77,6 +85,7 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
     private val rowHeight = JBUI.scale(34)
     private val barHeight = JBUI.scale(14)
     private val iconSize = JBUI.scale(18)
+    private val segmentBounds = mutableListOf<SegmentBounds>()
 
     override fun chartPreferredSize(): Dimension {
         val labelWidth = dataset.entries.maxOfOrNull { chartFontMetrics(12).stringWidth(it.label) } ?: 0
@@ -102,10 +111,11 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
         val max = dataset.max(metric).coerceAtLeast(1)
         val fontY = JBUI.scale(4)
 
+        segmentBounds.clear()
         dataset.entries.forEachIndexed { index, entry ->
             val y = index * rowHeight
             val row = rounded(2f, y + 1f, (chartWidth - 4).toFloat(), (rowHeight - 2).toFloat())
-            if (index == hoveredIndex) fillHighlight(g2, row, hover, ChartPalette.HOVER)
+            if (index == hoveredIndex && hoveredSeries < 0) fillHighlight(g2, row, hover, ChartPalette.HOVER)
             if (index == selectedIndex) fillHighlight(g2, row, selection, ChartPalette.SELECTED)
 
             paintLanguageIcon(g2, this, entry.label, JBUI.scale(6), y + (rowHeight - iconSize) / 2, iconSize)
@@ -113,7 +123,8 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
             g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(12).toFloat())
             drawText(g2, entry.label, iconSize + JBUI.scale(8), y + rowHeight / 2 + fontY)
 
-            val track = rounded(barX.toFloat(), y + (rowHeight - barHeight) / 2f, barWidth.toFloat(), barHeight.toFloat())
+            val trackY = y + (rowHeight - barHeight) / 2
+            val track = rounded(barX.toFloat(), trackY.toFloat(), barWidth.toFloat(), barHeight.toFloat())
             g2.color = ChartPalette.TRACK
             g2.fill(track)
 
@@ -123,11 +134,7 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
             var offset = barX.toFloat()
             g2.clip = track
             ChartPalette.SERIES.forEachIndexed { seriesIndex, color ->
-                val count = when (seriesIndex) {
-                    0 -> entry.code
-                    1 -> entry.comments
-                    else -> entry.blanks
-                }
+                val count = CHART_SERIES_METRICS[seriesIndex].value(entry)
                 val segment = targetWidth * count / total
                 if (segment <= 0f) return@forEachIndexed
                 val emphasize = metric == ChartMetric.LINES || seriesOf(metric) == seriesIndex
@@ -136,11 +143,32 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
                     if (emphasize) 1f else 0.55f
                 )
                 g2.color = color
-                g2.fillRect(offset.toInt(), y + (rowHeight - barHeight) / 2, (segment + 0.5f).toInt(), barHeight)
+                val segmentWidth = (segment + 0.5f).toInt()
+                val segmentX = offset.toInt()
+                g2.fillRect(segmentX, trackY, segmentWidth, barHeight)
+                if (segmentWidth > 0) {
+                    segmentBounds += SegmentBounds(index, seriesIndex, Rectangle(segmentX, trackY, segmentWidth, barHeight))
+                }
                 offset += segment
             }
             g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f)
             g2.clip = null
+
+            if (index == hoveredIndex && hoveredSeries >= 0) {
+                val hovered = segmentBounds.firstOrNull { it.entry == index && it.series == hoveredSeries }
+                if (hovered != null && hover > 0f) {
+                    g2.clip = track
+                    g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f * hover)
+                    g2.color = Color.WHITE
+                    g2.fillRect(hovered.rect.x, hovered.rect.y, hovered.rect.width, hovered.rect.height)
+                    g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f)
+                    g2.color = ChartPalette.ACCENT
+                    g2.stroke = BasicStroke(1.5f)
+                    g2.drawRect(hovered.rect.x, hovered.rect.y, hovered.rect.width - 1, hovered.rect.height - 1)
+                    g2.stroke = BasicStroke(1f)
+                    g2.clip = null
+                }
+            }
 
             g2.color = ChartPalette.ACCENT
             g2.font = g2.font.deriveFont(Font.BOLD, JBUI.scale(12).toFloat())
@@ -154,9 +182,11 @@ class HorizontalStackedBarChart(dataset: ChartDataset, metric: ChartMetric = Cha
         }
     }
 
-    override fun hitTest(x: Int, y: Int): Int? {
+    override fun hitTest(x: Int, y: Int): ChartHit? {
         val index = y / rowHeight
-        return index.takeIf { it in dataset.entries.indices && x in 0..chartWidth }
+        if (index !in dataset.entries.indices || x !in 0..chartWidth) return null
+        val segment = segmentBounds.firstOrNull { it.entry == index && it.contains(x, y) }
+        return ChartHit(index, segment?.series ?: -1)
     }
 
     private fun valueText(entry: ChartEntry): String =
@@ -176,6 +206,7 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
     private val rowHeight = JBUI.scale(46)
     private val barHeight = JBUI.scale(7)
     private val iconSize = JBUI.scale(18)
+    private val segmentBounds = mutableListOf<SegmentBounds>()
 
     override fun chartPreferredSize(): Dimension {
         val labelWidth = dataset.entries.maxOfOrNull { chartFontMetrics(12).stringWidth(it.label) } ?: 0
@@ -204,10 +235,11 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
             dataset.max(ChartMetric.BLANKS)
         ).map { it.coerceAtLeast(1) }
 
+        segmentBounds.clear()
         dataset.entries.forEachIndexed { index, entry ->
             val y = index * rowHeight
             val row = rounded(2f, y + 1f, (chartWidth - 4).toFloat(), (rowHeight - 2).toFloat())
-            if (index == hoveredIndex) fillHighlight(g2, row, hover, ChartPalette.HOVER)
+            if (index == hoveredIndex && hoveredSeries < 0) fillHighlight(g2, row, hover, ChartPalette.HOVER)
             if (index == selectedIndex) fillHighlight(g2, row, selection, ChartPalette.SELECTED)
 
             paintLanguageIcon(g2, this, entry.label, JBUI.scale(6), y + (rowHeight - iconSize) / 2, iconSize)
@@ -215,16 +247,29 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
             g2.font = g2.font.deriveFont(Font.PLAIN, JBUI.scale(12).toFloat())
             drawText(g2, entry.label, iconSize + JBUI.scale(8), y + rowHeight / 2 + 3)
 
-            val counts = listOf(entry.code, entry.comments, entry.blanks)
-            counts.forEachIndexed { seriesIndex, count ->
+            CHART_SERIES_METRICS.forEachIndexed { seriesIndex, seriesMetric ->
+                val count = seriesMetric.value(entry)
                 val staggered = (reveal * 3f - seriesIndex).coerceIn(0f, 1f)
                 val barY = y + JBUI.scale(8) + seriesIndex * (barHeight + JBUI.scale(5))
+                val track = rounded(barX.toFloat(), barY.toFloat(), barWidth.toFloat(), barHeight.toFloat())
+                segmentBounds += SegmentBounds(index, seriesIndex, Rectangle(barX, barY, barWidth, barHeight))
+
                 g2.color = ChartPalette.TRACK
-                g2.fill(rounded(barX.toFloat(), barY.toFloat(), barWidth.toFloat(), barHeight.toFloat()))
+                g2.fill(track)
                 val barW = barWidth.toFloat() * count / maxima[seriesIndex] * staggered
                 if (barW > 0f) {
                     g2.color = ChartPalette.SERIES[seriesIndex]
                     g2.fill(rounded(barX.toFloat(), barY.toFloat(), barW, barHeight.toFloat()))
+                }
+                if (index == hoveredIndex && seriesIndex == hoveredSeries && hover > 0f) {
+                    g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.24f * hover)
+                    g2.color = ChartPalette.ACCENT
+                    g2.fill(track)
+                    g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f)
+                    g2.color = ChartPalette.ACCENT
+                    g2.stroke = BasicStroke(1.2f)
+                    g2.draw(track)
+                    g2.stroke = BasicStroke(1f)
                 }
             }
 
@@ -240,9 +285,13 @@ class GroupedBarChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.L
         }
     }
 
-    override fun hitTest(x: Int, y: Int): Int? {
+    override fun hitTest(x: Int, y: Int): ChartHit? {
         val index = y / rowHeight
-        return index.takeIf { it in dataset.entries.indices && x in 0..chartWidth }
+        if (index !in dataset.entries.indices || x !in 0..chartWidth) return null
+        val segment = segmentBounds.firstOrNull {
+            it.entry == index && it.contains(x, y, paddingY = JBUI.scale(3))
+        }
+        return ChartHit(index, segment?.series ?: -1)
     }
 }
 
@@ -250,6 +299,7 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
     AnimatedChartPanel(dataset, metric) {
 
     private val bounds = mutableListOf<Rectangle>()
+    private val segmentBounds = mutableListOf<SegmentBounds>()
 
     override fun chartPreferredSize(): Dimension {
         val metrics = chartFontMetrics(10)
@@ -290,6 +340,7 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
         val slot = plotWidth.toFloat() / dataset.entries.size.coerceAtLeast(1)
         val barWidth = min(JBUI.scale(46).toFloat(), slot * 0.62f)
         bounds.clear()
+        segmentBounds.clear()
 
         dataset.entries.forEachIndexed { index, entry ->
             val centerX = left + slot * (index + 0.5f)
@@ -306,7 +357,7 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
                 )
             )
 
-            if (index == hoveredIndex) {
+            if (index == hoveredIndex && hoveredSeries < 0) {
                 g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.18f * hover)
                 g2.color = ChartPalette.HOVER
                 g2.fill(Rectangle((centerX - slot / 2f).toInt(), top, slot.toInt().coerceAtLeast(1), plotHeight))
@@ -314,17 +365,38 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
             }
 
             val total = entry.total.coerceAtLeast(1)
-            val segments = listOf(entry.code, entry.comments, entry.blanks)
             g2.clip = column
             var segmentY = baseY.toFloat()
-            segments.forEachIndexed { seriesIndex, count ->
+            CHART_SERIES_METRICS.forEachIndexed { seriesIndex, seriesMetric ->
+                val count = seriesMetric.value(entry)
                 val segmentHeight = columnHeight * count / total
                 if (segmentHeight <= 0f) return@forEachIndexed
+                val segmentRect = Rectangle(
+                    x.toInt(),
+                    (segmentY - segmentHeight).toInt(),
+                    barWidth.toInt() + 1,
+                    segmentHeight.toInt() + 1
+                )
                 g2.color = ChartPalette.SERIES[seriesIndex]
-                g2.fillRect(x.toInt(), (segmentY - segmentHeight).toInt(), barWidth.toInt() + 1, segmentHeight.toInt() + 1)
+                g2.fillRect(segmentRect.x, segmentRect.y, segmentRect.width, segmentRect.height)
+                segmentBounds += SegmentBounds(index, seriesIndex, segmentRect)
                 segmentY -= segmentHeight
             }
             g2.clip = null
+
+            if (index == hoveredIndex && hoveredSeries >= 0) {
+                val hovered = segmentBounds.firstOrNull { it.entry == index && it.series == hoveredSeries }
+                if (hovered != null && hover > 0f) {
+                    g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f * hover)
+                    g2.color = Color.WHITE
+                    g2.fillRect(hovered.rect.x, hovered.rect.y, hovered.rect.width, hovered.rect.height)
+                    g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f)
+                    g2.color = ChartPalette.ACCENT
+                    g2.stroke = BasicStroke(1.5f)
+                    g2.drawRect(hovered.rect.x, hovered.rect.y, hovered.rect.width - 1, hovered.rect.height - 1)
+                    g2.stroke = BasicStroke(1f)
+                }
+            }
 
             if (index == selectedIndex) {
                 g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f * selection)
@@ -351,9 +423,11 @@ class ColumnChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES
         return (widest + JBUI.scale(12)).coerceAtLeast(JBUI.scale(52))
     }
 
-    override fun hitTest(x: Int, y: Int): Int? {
+    override fun hitTest(x: Int, y: Int): ChartHit? {
+        val segment = segmentBounds.firstOrNull { it.contains(x, y) }
+        if (segment != null) return ChartHit(segment.entry, segment.series)
         val index = bounds.indexOfFirst { it.contains(x, y) }
-        return index.takeIf { it >= 0 }
+        return index.takeIf { it >= 0 }?.let { ChartHit(it) }
     }
 }
 
@@ -417,10 +491,15 @@ class PieChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES) :
                 extent.toDouble(),
                 Arc2D.PIE
             )
+            val alpha = if (hoveredIndex >= 0 && index != hoveredIndex) 0.55f else 1f
+            g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha)
             g2.color = ChartPalette.forIndex(index)
             g2.fill(arc)
-            g2.color = JBColor.background()
+            g2.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f)
+            g2.color = if (index == hoveredIndex) ChartPalette.ACCENT else JBColor.background()
+            g2.stroke = BasicStroke(if (index == hoveredIndex) 2f else 1f)
             g2.draw(arc)
+            g2.stroke = BasicStroke(1f)
             sliceRanges += angle to (angle + extent)
             angle += extent
         }
@@ -477,22 +556,20 @@ class PieChart(dataset: ChartDataset, metric: ChartMetric = ChartMetric.LINES) :
         }
     }
 
-    override fun hitTest(x: Int, y: Int): Int? {
+    override fun hitTest(x: Int, y: Int): ChartHit? {
         val legendIndex = legendBounds.indexOfFirst { it.contains(x, y) }
-        if (legendIndex >= 0) return legendIndex
+        if (legendIndex >= 0) return ChartHit(legendIndex)
 
         val distance = kotlin.math.sqrt(((x - centerX) * (x - centerX) + (y - centerY) * (y - centerY)).toDouble())
         if (distance > radius || distance < radius * 0.35) return null
         var angle = Math.toDegrees(atan2((y - centerY).toDouble(), (x - centerX).toDouble())).toFloat() + 90f
         if (angle < 0f) angle += 360f
         val index = sliceRanges.indexOfFirst { (start, end) -> angle >= start + 90f && angle < end + 90f }
-        return index.takeIf { it in visibleEntries.indices }
+        return index.takeIf { it in visibleEntries.indices }?.let { ChartHit(it) }
     }
 
-    override fun tooltipFor(index: Int): String {
-        val entry = visibleEntries.getOrNull(index) ?: return super.tooltipFor(index)
-        val metricName = msg(metric.labelKey)
-        return "<html><b>${entry.label}</b><br>$metricName: ${NUMBER.format(entry.value(metric))}" +
-            "<br>${msg("cloc.summary.files")}: ${entry.files}</html>"
+    override fun tooltipFor(index: Int, series: Int): String {
+        val entry = visibleEntries.getOrNull(index) ?: return ""
+        return entryTooltip(entry)
     }
 }
