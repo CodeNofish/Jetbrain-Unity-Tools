@@ -123,6 +123,9 @@ class ClocResultDialog(private val project: Project?, private val result: ClocRe
             detailPanel.showEntry(label?.let { name -> dataset.entries.firstOrNull { it.label == name } })
             charts.filter { it !== source }.forEach { it.selectLabel(label, notify = false) }
         }
+        chart.onHoverChanged = { entry, series, source ->
+            detailPanel.showEntry(entry ?: source.selectedEntry(), series)
+        }
         charts.add(chart)
         tabs.addTab(title, JBScrollPane(chart))
     }

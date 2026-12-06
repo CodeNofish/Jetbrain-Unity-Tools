@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### Added
+
+- Segment-level hover in all cloc chart views: hovering a code, comment or blank segment highlights it and updates the detail panel and tooltip.
+
+### Fixed
+
+- Rider no longer shows the Unity Tools group twice in the Solution Explorer context menu; the duplicate entry under Tools is removed.
+
 ## 1.0.4 - 2026-12-06
 
 ### Added

@@ -36,7 +36,7 @@ class ChartLayoutTest {
             chart,
             MouseEvent.MOUSE_WHEEL,
             System.currentTimeMillis(),
-            0,
+            MouseEvent.CTRL_DOWN_MASK,
             10,
             10,
             0,
@@ -51,5 +51,28 @@ class ChartLayoutTest {
 
         chart.resetZoom()
         assertEquals(base, chart.preferredSize)
+    }
+
+    @Test
+    fun `plain wheel leaves scrolling to the scroll pane`() {
+        val chart = HorizontalStackedBarChart(dataset("Kotlin", "Java"))
+        val base = chart.preferredSize
+        val event = MouseWheelEvent(
+            chart,
+            MouseEvent.MOUSE_WHEEL,
+            System.currentTimeMillis(),
+            0,
+            10,
+            10,
+            0,
+            false,
+            MouseWheelEvent.WHEEL_UNIT_SCROLL,
+            1,
+            -1
+        )
+
+        chart.dispatchEvent(event)
+        assertEquals(base, chart.preferredSize)
+        assertTrue(!event.isConsumed)
     }
 }

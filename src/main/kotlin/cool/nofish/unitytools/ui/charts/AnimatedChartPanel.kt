@@ -9,10 +9,13 @@ import java.awt.Font
 import java.awt.FontMetrics
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.Rectangle
 import java.awt.RenderingHints
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.text.NumberFormat
+import javax.swing.Scrollable
+import javax.swing.SwingConstants
 import javax.swing.ToolTipManager
 import javax.swing.Timer
 import javax.swing.UIManager
@@ -23,13 +26,16 @@ private const val MIN_ZOOM = 0.5
 private const val MAX_ZOOM = 3.0
 private const val ZOOM_STEP = 1.12
 private val NUMBER = NumberFormat.getIntegerInstance()
+private val PERCENT = NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
+
+data class ChartHit(val index: Int, val series: Int = -1)
 
 private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
 
 abstract class AnimatedChartPanel(
     initialDataset: ChartDataset,
     initialMetric: ChartMetric = ChartMetric.LINES
-) : JBPanel<JBPanel<*>>() {
+) : JBPanel<JBPanel<*>>(), Scrollable {
 
     protected var dataset: ChartDataset = initialDataset
         private set
@@ -49,10 +55,14 @@ abstract class AnimatedChartPanel(
     var hoveredIndex: Int = -1
         private set
 
+    var hoveredSeries: Int = -1
+        private set
+
     var selectedIndex: Int = -1
         private set
 
     var onSelectionChanged: ((String?, AnimatedChartPanel) -> Unit)? = null
+    var onHoverChanged: ((ChartEntry?, Int, AnimatedChartPanel) -> Unit)? = null
 
     private var zoomFactor: Double = 1.0
     private var hoverAmount: Float = 0f
@@ -69,21 +79,22 @@ abstract class AnimatedChartPanel(
         background = JBColor.background()
         ToolTipManager.sharedInstance().registerComponent(this)
         addMouseListener(object : MouseAdapter() {
-            override fun mouseExited(event: MouseEvent) = updateHover(-1)
+            override fun mouseExited(event: MouseEvent) = updateHover(null)
 
             override fun mouseClicked(event: MouseEvent) {
                 if (event.clickCount >= 2) {
                     resetZoom()
                     return
                 }
-                select(hitTest(chartX(event), chartY(event)))
+                select(hitTest(chartX(event), chartY(event))?.index)
             }
         })
         addMouseMotionListener(object : MouseAdapter() {
             override fun mouseMoved(event: MouseEvent) =
-                updateHover(hitTest(chartX(event), chartY(event)) ?: -1)
+                updateHover(hitTest(chartX(event), chartY(event)))
         })
         addMouseWheelListener { event ->
+            if (!event.isControlDown && !event.isMetaDown) return@addMouseWheelListener
             val rotation = event.preciseWheelRotation
             if (rotation == 0.0) return@addMouseWheelListener
             val next = (zoomFactor * Math.pow(ZOOM_STEP, -rotation)).coerceIn(MIN_ZOOM, MAX_ZOOM)
@@ -99,7 +110,7 @@ abstract class AnimatedChartPanel(
     fun setDataset(newDataset: ChartDataset) {
         dataset = newDataset
         selectedIndex = -1
-        updateHover(-1)
+        updateHover(null)
         restartAnimation()
         revalidate()
         repaint()
@@ -127,8 +138,8 @@ abstract class AnimatedChartPanel(
     fun selectedEntry(): ChartEntry? = dataset.entries.getOrNull(selectedIndex)
 
     override fun getToolTipText(event: MouseEvent): String? {
-        val index = hitTest(chartX(event), chartY(event)) ?: return null
-        return tooltipFor(index)
+        val hit = hitTest(chartX(event), chartY(event)) ?: return null
+        return tooltipFor(hit.index, hit.series)
     }
 
     fun resetZoom() {
@@ -160,6 +171,23 @@ abstract class AnimatedChartPanel(
         )
     }
 
+    override fun getPreferredScrollableViewportSize(): Dimension =
+        Dimension(JBUI.scale(800), JBUI.scale(420))
+
+    override fun getScrollableUnitIncrement(visibleRect: Rectangle?, orientation: Int, direction: Int): Int =
+        if (orientation == SwingConstants.VERTICAL) JBUI.scale(24) else JBUI.scale(48)
+
+    override fun getScrollableBlockIncrement(visibleRect: Rectangle?, orientation: Int, direction: Int): Int =
+        if (orientation == SwingConstants.VERTICAL) {
+            (visibleRect?.height ?: JBUI.scale(200)).coerceAtLeast(JBUI.scale(24))
+        } else {
+            (visibleRect?.width ?: JBUI.scale(400)).coerceAtLeast(JBUI.scale(24))
+        }
+
+    override fun getScrollableTracksViewportWidth(): Boolean = false
+
+    override fun getScrollableTracksViewportHeight(): Boolean = false
+
     protected fun chartFontMetrics(size: Int, style: Int = Font.PLAIN): FontMetrics {
         val baseFont = font
             ?: UIManager.getFont("Label.font")
@@ -173,10 +201,18 @@ abstract class AnimatedChartPanel(
 
     protected abstract fun paintChart(g2: Graphics2D, reveal: Float, hover: Float, selection: Float)
 
-    protected abstract fun hitTest(x: Int, y: Int): Int?
+    protected abstract fun hitTest(x: Int, y: Int): ChartHit?
 
-    protected open fun tooltipFor(index: Int): String {
-        val entry = dataset.entries[index]
+    protected open fun tooltipFor(index: Int, series: Int): String {
+        val entry = dataset.entries.getOrNull(index) ?: return ""
+        return if (series in CHART_SERIES_METRICS.indices) {
+            segmentTooltip(entry, series)
+        } else {
+            entryTooltip(entry)
+        }
+    }
+
+    protected open fun entryTooltip(entry: ChartEntry): String {
         val metricName = msg(metric.labelKey)
         return buildString {
             append("<html><b>").append(entry.label).append("</b><br>")
@@ -189,9 +225,31 @@ abstract class AnimatedChartPanel(
         }
     }
 
-    protected fun updateHover(index: Int) {
-        if (hoveredIndex == index) return
-        hoveredIndex = index
+    protected open fun segmentTooltip(entry: ChartEntry, series: Int): String {
+        val seriesMetric = CHART_SERIES_METRICS.getOrNull(series) ?: return entryTooltip(entry)
+        val value = seriesMetric.value(entry)
+        val percent = PERCENT.format(value.toDouble() / entry.total.coerceAtLeast(1))
+        return buildString {
+            append("<html><b>").append(entry.label).append("</b><br>")
+            append("<b>").append(msg(seriesMetric.labelKey)).append("</b>: ")
+                .append(NUMBER.format(value)).append(" (").append(percent).append(")<br>")
+            append(msg("cloc.summary.lines")).append(": ").append(NUMBER.format(entry.total)).append("<br>")
+            append(msg("cloc.summary.files")).append(": ").append(entry.files)
+            append("</html>")
+        }
+    }
+
+    private fun updateHover(hit: ChartHit?) {
+        val nextIndex = hit?.index?.takeIf { it in dataset.entries.indices } ?: -1
+        val nextSeries = if (nextIndex >= 0) {
+            hit?.series?.takeIf { it in CHART_SERIES_METRICS.indices } ?: -1
+        } else {
+            -1
+        }
+        if (hoveredIndex == nextIndex && hoveredSeries == nextSeries) return
+        hoveredIndex = nextIndex
+        hoveredSeries = nextSeries
+        onHoverChanged?.invoke(dataset.entries.getOrNull(nextIndex), nextSeries, this)
         ensureTimerRunning()
         repaint()
     }
