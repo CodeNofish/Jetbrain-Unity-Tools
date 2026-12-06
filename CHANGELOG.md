@@ -14,6 +14,7 @@
 
 - The Unity Tools menu title no longer shows the raw resource key in Rider and follows the configured language.
 - Settings pages now align their content to the top instead of centering it vertically.
+- Rider menu group no longer invokes the override-only `ActionGroup.getChildren` API.
 
 ## 1.0.3 - 2026-12-05
 
