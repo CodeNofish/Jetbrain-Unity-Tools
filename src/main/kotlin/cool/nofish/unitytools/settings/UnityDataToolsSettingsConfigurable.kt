@@ -76,6 +76,7 @@ class UnityDataToolsSettingsConfigurable : Configurable {
             }, row(3))
             add(JBLabel(msg("settings.UnityTools.unityDataTools.directory.comment", UnityDataToolManager.getInstance().installDir().absolutePath)), row(4))
             add(statusLabel!!, row(5))
+            add(JBLabel(""), fillerRow(6))
         }
     }
 
@@ -144,6 +145,11 @@ class UnityDataToolsSettingsConfigurable : Configurable {
     private fun row(index: Int): GridBagConstraints = GridBagConstraints(
         0, index, 1, 1, 1.0, 0.0,
         GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, JBUI.insetsBottom(8), 0, 0
+    )
+
+    private fun fillerRow(index: Int): GridBagConstraints = GridBagConstraints(
+        0, index, 1, 1, 1.0, 1.0,
+        GridBagConstraints.CENTER, GridBagConstraints.BOTH, JBUI.emptyInsets(), 0, 0
     )
 
     private fun msg(key: String, vararg params: Any): String = UnityToolsMessageBundle.message(key, *params)

@@ -53,6 +53,7 @@ object UnityToolsMessageBundle {
             presentation.description = message("$key.description")
         }
         manager.getAction("UnityTools")?.templatePresentation?.text = message("group.UnityTools.text")
+        manager.getAction("UnityTools.Rider")?.templatePresentation?.text = message("group.UnityTools.text")
         manager.getAction("UnityTools.UnityDataTools")?.templatePresentation?.text =
             message("group.UnityDataTools.text")
     }

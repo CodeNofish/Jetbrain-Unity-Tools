@@ -27,6 +27,7 @@
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="rider-actions.xml">com.intellij.modules.rider</depends>
 
     <resource-bundle>messages.UnityToolsMessageBundle</resource-bundle>
 

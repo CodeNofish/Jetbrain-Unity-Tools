@@ -26,6 +26,7 @@ class RemoveMetaFileSettingsConfigurable : Configurable {
             border = JBUI.Borders.empty(12)
             add(enabledBox!!, row(0))
             add(JBLabel(msg("settings.UnityTools.enableRemoveMeta.comment")), row(1))
+            add(JBLabel(""), fillerRow(2))
         }
     }
 
@@ -47,6 +48,11 @@ class RemoveMetaFileSettingsConfigurable : Configurable {
     private fun row(index: Int): GridBagConstraints = GridBagConstraints(
         0, index, 1, 1, 1.0, 0.0,
         GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, JBUI.insetsBottom(8), 0, 0
+    )
+
+    private fun fillerRow(index: Int): GridBagConstraints = GridBagConstraints(
+        0, index, 1, 1, 1.0, 1.0,
+        GridBagConstraints.CENTER, GridBagConstraints.BOTH, JBUI.emptyInsets(), 0, 0
     )
 
     private fun msg(key: String): String = UnityToolsMessageBundle.message(key)

@@ -1,0 +1,12 @@
+<idea-plugin>
+    <resource-bundle>messages.UnityToolsMessageBundle</resource-bundle>
+
+    <actions>
+        <group id="UnityTools.Rider"
+               class="cool.nofish.unitytools.actions.RiderUnityToolsGroup"
+               text="Unity Tools"
+               popup="true">
+            <add-to-group group-id="SolutionExplorerPopupMenu" anchor="last"/>
+        </group>
+    </actions>
+</idea-plugin>

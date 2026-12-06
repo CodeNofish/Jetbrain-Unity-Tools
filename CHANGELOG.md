@@ -4,6 +4,17 @@
 
 ## Unreleased
 
+## 1.0.4 - 2026-12-06
+
+### Added
+
+- Rider Solution and File System context menu support through `SolutionExplorerPopupMenu`.
+
+### Fixed
+
+- The Unity Tools menu title no longer shows the raw resource key in Rider and follows the configured language.
+- Settings pages now align their content to the top instead of centering it vertically.
+
 ## 1.0.3 - 2026-12-05
 
 ### Added
