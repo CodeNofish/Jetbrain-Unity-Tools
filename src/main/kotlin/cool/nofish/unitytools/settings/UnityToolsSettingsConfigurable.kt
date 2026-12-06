@@ -54,6 +54,7 @@ class UnityToolsSettingsConfigurable : Configurable {
             add(JBLabel(msg("settings.UnityTools.language")), row(3))
             add(languageBox!!, row(4))
             add(JBLabel(msg("settings.UnityTools.language.comment")), row(5))
+            add(JBLabel(""), fillerRow(6))
         }
     }
 
@@ -85,6 +86,11 @@ class UnityToolsSettingsConfigurable : Configurable {
     private fun row(index: Int): GridBagConstraints = GridBagConstraints(
         0, index, 1, 1, 1.0, 0.0,
         GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, JBUI.insetsBottom(8), 0, 0
+    )
+
+    private fun fillerRow(index: Int): GridBagConstraints = GridBagConstraints(
+        0, index, 1, 1, 1.0, 1.0,
+        GridBagConstraints.CENTER, GridBagConstraints.BOTH, JBUI.emptyInsets(), 0, 0
     )
 
     private fun msg(key: String): String = UnityToolsMessageBundle.message(key)
